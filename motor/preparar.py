@@ -507,9 +507,14 @@ def main():
             if so_cena is not None and i + 1 != so_cena:
                 continue
             meio = int((props["limites"][i] + props["limites"][i + 1]) / 2 * FPS)
+            # enable-unsafe-swiftshader tambem nas fotos (igual ao video):
+            # sem ele, --gl=swiftshader no CI (sem placa de video) quebra
+            # com "THREE.WebGLRenderer: Error creating WebGL context"
+            # ja na primeira foto (falha da execucao LABS no GitHub).
             rodar(["npx", "remotion", "still", "src/index.ts", "HistoriaProduto",
                    f"fotos/{pasta.name}-{i + 1}.png", f"--frame={meio}",
-                   f"--props={rel_props}", "--scale=0.5", f"--gl={__import__('os').environ.get('REMOTION_GL','angle')}"])
+                   f"--props={rel_props}", "--scale=0.5", f"--gl={__import__('os').environ.get('REMOTION_GL','angle')}",
+                   "--chromium-flags={\"enable-unsafe-swiftshader\":true}"])
         print(f"\nFotos na pasta fotos/ ({pasta.name}-1 a {len(props['limites']) - 1}). Me manda todas.")
     elif modo == "video":
         # LABS: prova antes de renderizar — checklist automatica completa
