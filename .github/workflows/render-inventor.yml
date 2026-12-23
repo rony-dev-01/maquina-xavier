@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
 jobs:
-  render:
+  fotos:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -16,26 +16,88 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Instalar ffmpeg e dependencias
+          cache: pip
+      - name: Instalar dependencias (com cache)
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          python -m pip install --upgrade pip edge-tts pillow numpy
-          npm ci
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet edge-tts pillow numpy
+          npm ci --prefer-offline --no-audit
           npx remotion browser ensure
-      - name: Gerar fotos do inventor (produto 3)
+      - name: Fotos de todas as cenas (antes do video)
         env:
           REMOTION_GL: swiftshader
         run: python motor/preparar.py 3 --fotos
-      - name: Gerar video do inventor (produto 3)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fotos-inventor
+          path: fotos/
+          if-no-files-found: error
+  bloco:
+    needs: fotos
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        bloco: ["1-2", "3-4", "5-6", "7-8", "9-10", "11-12"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hash do bloco (refazer so o que mudou)
+        id: hash
+        run: |
+          H=$(find src motor -type f \( -name '*.tsx' -o -name '*.ts' -o -name '*.py' \) -exec cat {} + produtos/inventor-batata-airfryer/historia.json | sha256sum | cut -c1-16)
+          echo "chave=bloco-${{ matrix.bloco }}-$H" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: cache-bloco
+        with:
+          path: saida/blocos/
+          key: ${{ steps.hash.outputs.chave }}
+      - uses: actions/setup-node@v4
+        if: steps.cache-bloco.outputs.cache-hit != 'true'
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        if: steps.cache-bloco.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+      - name: Renderizar bloco ${{ matrix.bloco }}
+        if: steps.cache-bloco.outputs.cache-hit != 'true'
         env:
           REMOTION_GL: swiftshader
-        run: python motor/preparar.py 3 --video
-      - name: Salvar fotos e video para baixar
-        if: always()
-        uses: actions/upload-artifact@v4
+          REMOTION_CONCURRENCY: '4'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python -m pip install --quiet edge-tts pillow numpy
+          npm ci --prefer-offline --no-audit
+          npx remotion browser ensure
+          python motor/preparar.py 3 --bloco=${{ matrix.bloco }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bloco-${{ matrix.bloco }}
+          path: saida/blocos/
+          if-no-files-found: error
+  juntar:
+    needs: bloco
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: bloco-*
+          path: saida/blocos
+          merge-multiple: true
+      - name: Juntar os blocos no video final
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python motor/juntar_blocos.py saida/blocos saida/inventor-final.mp4
+          ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 saida/inventor-final.mp4
+      - uses: actions/upload-artifact@v4
         with:
           name: inventor-produto-3
           path: |
-            fotos/
-            saida/
-          if-no-files-found: warn
+            saida/inventor-final.mp4
+            saida/blocos/
+          if-no-files-found: error
