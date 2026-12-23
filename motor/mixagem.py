@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Musica e efeitos por codigo, misturados a 50% da voz (-6 dB), por produto."""
+"""Musica e efeitos por codigo, por produto (estudo LABS, 23/12/2026):
+cama a 50% da voz (-6 dB) com DUCKING (musica abaixa quando ha fala),
+1s de silencio da cama antes da virada e mix final em -14 LUFS medido
+(K-weighting + gating, conferido com ffmpeg em scripts/conferir-audio.py).
+Efeito so no quadro da acao visivel (sons das acoes presos a palavra)."""
 import subprocess
 import wave
 from pathlib import Path
@@ -217,6 +221,77 @@ def _sons_das_acoes(dur, acoes):
     return buf
 
 
+def _envelope_ducking(voz):
+    """Ganho da musica por amostra: abaixa ~-7 dB enquanto ha fala e volta
+    nas pausas (ataque 30ms, retorno 350ms). LABS: ducking na fala."""
+    janela = SR // 100  # 10ms
+    n = len(voz) // janela
+    rms = np.sqrt((voz[: n * janela].reshape(n, janela) ** 2).mean(axis=1) + 1e-12)
+    limiar = max(rms.max() * 10 ** (-38 / 20), 1e-4)
+    alvo = np.where(rms > limiar, 10 ** (-7 / 20), 1.0)
+    env = np.ones(n)
+    atk = 1 - np.exp(-0.01 / 0.03)
+    rel = 1 - np.exp(-0.01 / 0.35)
+    atual = 1.0
+    for i in range(n):
+        atual += (alvo[i] - atual) * (atk if alvo[i] < atual else rel)
+        env[i] = atual
+    ganho = np.repeat(env, janela)
+    return np.concatenate([ganho, np.ones(len(voz) - len(ganho))]), rms > limiar
+
+
+def _silencio_virada(buf, cfg, limites):
+    """1s de silencio da cama (musica+efeitos) antes da virada: o momento
+    mais forte ganha mais com silencio do que com efeito (LABS). A voz nao
+    e cortada; quem cala e a cama, voltando 0,15s depois do limite."""
+    papeis = [c.get("papel") for c in cfg.get("cenas", [])]
+    idx = next((i for i, papel in enumerate(papeis)
+                if papel in ("virada", "familia", "paz") and i > 0), None)
+    if idx is None:
+        return buf, None
+    t_virada = limites[idx]
+    env = np.ones(len(buf))
+    i0, i1 = int(max(0.0, t_virada - 1.0) * SR), int((t_virada + 0.15) * SR)
+    fade = int(0.18 * SR)
+    env[i0:i1] = 0.04
+    if i0 > fade:
+        env[i0 - fade:i0] = np.linspace(1.0, 0.04, fade)
+    if i1 + fade < len(env):
+        env[i1:i1 + fade] = np.linspace(0.04, 1.0, fade)
+    return buf * env, t_virada
+
+
+def _lufs(x):
+    """LUFS integrado aproximado (BS.1770): K-weighting a 48kHz + gating
+    absoluto -70 LUFS e relativo -10 LU em blocos de 400ms/75% overlap.
+    Sinal mono duplicado em estereo soma +3,01 dB (dois canais iguais)."""
+    # K-weighting pela resposta em frequencia (FFT): sem dependencia de
+    # scipy no computador do dono nem no CI.
+    n = len(x)
+    freqs = np.fft.rfftfreq(n, 1 / SR)
+    z = np.exp(-2j * np.pi * freqs / SR)
+    def resp(b, a):
+        return (b[0] + b[1] * z + b[2] * z ** 2) / (a[0] + a[1] * z + a[2] * z ** 2)
+    h = resp([1.53512485958697, -2.69169618940638, 1.19839281085285],
+             [1.0, -1.69065929318241, 0.73248077421585]) * \
+        resp([1.0, -2.0, 1.0], [1.0, -1.99004745483398, 0.99007225036621])
+    y = np.fft.irfft(np.fft.rfft(x) * h, n)
+    bloco, passo = int(0.4 * SR), int(0.1 * SR)
+    energias = []
+    for ini in range(0, max(1, len(y) - bloco), passo):
+        energias.append(float((y[ini:ini + bloco] ** 2).mean()))
+    if not energias:
+        return -70.0
+    e = np.array(energias)
+    loud = -0.691 + 10 * np.log10(e + 1e-12) + 3.01
+    manter = loud > -70
+    if not manter.any():
+        return -70.0
+    rel = -0.691 + 10 * np.log10(e[manter].mean() + 1e-12) + 3.01 - 10
+    manter &= loud > rel
+    return float(-0.691 + 10 * np.log10(e[manter].mean() + 1e-12) + 3.01)
+
+
 def misturar(voz_mp3: Path, cfg, limites, palavras, dur_total, saida: Path, acoes=None):
     raw = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", str(voz_mp3), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
@@ -224,22 +299,34 @@ def misturar(voz_mp3: Path, cfg, limites, palavras, dur_total, saida: Path, acoe
     voz = np.zeros(int(dur_total * SR))
     v = np.frombuffer(raw, dtype=np.float32).astype(np.float64)
     voz[: min(len(v), len(voz))] = v[: len(voz)]
-    cama = _musica(dur_total, para_em=palavras["nome"] - 0.3, fecho_em=limites[-1] + 0.15) \
-        + _efeitos(dur_total, cfg, limites, palavras) + _sons_das_acoes(dur_total, acoes)
+    musica = _musica(dur_total, para_em=palavras["nome"] - 0.3, fecho_em=limites[-1] + 0.15)
+    efeitos = _efeitos(dur_total, cfg, limites, palavras) + _sons_das_acoes(dur_total, acoes)
+    duck, falando = _envelope_ducking(voz)
+    cama = musica * duck + efeitos  # LABS: musica abaixa na fala, efeito fica na acao
+    cama, t_virada = _silencio_virada(cama, cfg, limites)
     ganho = (_rms(voz) * 10 ** (-6 / 20)) / max(_rms(cama), 1e-9)  # cama a 50% da voz
     cama = cama * ganho
     if np.abs(cama).max() > np.abs(voz).max():
         cama *= np.abs(voz).max() / np.abs(cama).max()
     mix = voz + cama
-    # DISSECACAO v8: referencia a -14,3 LUFS; o nosso mix saia a -21,4
-    # (7 dB mais baixo = parece amador no celular). Limitador suave
-    # (tanh) sobe o volume medio sem estourar o pico.
-    mix = np.tanh(mix * 1.7) * 0.89
+    # LABS: mix em -14 LUFS medido, com limitador suave (tanh) e teto de
+    # pico -1 dBFS. Duas passadas: mede, ajusta o ganho, mede de novo.
+    for _ in range(3):
+        mix = np.tanh(mix * 1.35) * 0.89
+        lufs = _lufs(mix)
+        if abs(lufs + 14.0) < 0.15:
+            break
+        mix = mix * 10 ** ((-14.0 - lufs) / 20)
     pico = np.abs(mix).max()
     if pico > 0.89:
         mix = mix * 0.89 / pico
+    lufs = _lufs(mix)
     rel = 20 * np.log10(_rms(cama) / _rms(voz))
-    print(f"Audio: musica+efeitos {rel:.1f} dB vs voz (meta -6 = 50%), pico {20*np.log10(np.abs(mix).max()):.1f} dBFS")
+    duck_janelas = duck[: len(falando) * (SR // 100)].reshape(-1, SR // 100).mean(axis=1)
+    duck_db = float(20 * np.log10(np.median(duck_janelas[falando]) + 1e-9)) if falando.any() else 0.0
+    print(f"Audio: cama {rel:.1f} dB vs voz (meta -6 = 50%), ducking mediano na fala {duck_db:.1f} dB, "
+          f"silencio antes da virada em {t_virada if t_virada is None else round(t_virada, 1)}s, "
+          f"mix {lufs:.1f} LUFS (meta -14), pico {20*np.log10(np.abs(mix).max()):.1f} dBFS")
     estereo = np.stack([mix, mix], axis=1)
     pcm = (np.clip(estereo, -1, 1) * 32767).astype("<i2")
     saida.parent.mkdir(parents=True, exist_ok=True)
@@ -248,4 +335,5 @@ def misturar(voz_mp3: Path, cfg, limites, palavras, dur_total, saida: Path, acoe
         w.setsampwidth(2)
         w.setframerate(SR)
         w.writeframes(pcm.tobytes())
-    return saida
+    return {"saida": str(saida), "lufs": round(float(lufs), 2), "duck_db": round(duck_db, 2),
+            "t_virada": t_virada, "cama_db_vs_voz": round(float(rel), 2)}

@@ -22,6 +22,9 @@ export type Pose3D = {
   tilt?: number; headTilt?: number; look?: number;
   gripL?: MaoAlvo; gripR?: MaoAlvo; wave?: number; point?: number; hold?: number; scrub?: number;
   fala?: number; // energia da voz 0..1: boca abre, cabeca e corpo reagem
+  olhoLook?: number; // LABS: olho ja no alvo; look = cabeca, 5 quadros atras
+  exprBounce?: number; // LABS: escala da cabeca na troca de expressao (passa 8-14%)
+  gestoFator?: number; // LABS: recuo do gesto livre (negativo = prepara recuando)
 };
 
 // medidas do rig (metros, ator ~1,78m como o cartao 2D antigo de 1,8m)
@@ -76,7 +79,7 @@ const segGeo = (len: number, r: number) => { const g = new THREE.CapsuleGeometry
 type Look = { shirt: string; pants: string; skin: string; hair: string; dress?: boolean; apron?: boolean; scarf?: string; cap?: string; glasses?: boolean; tuft?: boolean; bun?: boolean; bunLong?: boolean; boots: string };
 const LOOKS: Record<Quem, Look> = {
   heroi: { shirt: "#0ea5a4", pants: "#2a4a5e", skin: "#d98a5a", hair: "#2a1c12", scarf: "#ffd23c", cap: "#f97316", boots: "#6e482c" },
-  fred: { shirt: "#f7c948", pants: "#3a4a6e", skin: "#f0b98a", hair: "#6e482c", tuft: true, boots: "#6e482c" },
+  fred: { shirt: "#f7c948", pants: "#3a4a6e", skin: "#f0b98a", hair: "#6e482c", tuft: true, scarf: "#d93a2b", boots: "#6e482c" }, // lenco vermelho = cor exclusiva dele, nao existe no fundo (LABS)
   mulher: { shirt: "#e85d8a", pants: "#5b3a6e", skin: "#e8a878", hair: "#3a2a20", dress: true, apron: true, bunLong: true, boots: "#8a3a5a" },
   avo: { shirt: "#7a6edc", pants: "#4a3a6e", skin: "#f0c8a8", hair: "#e8e8f0", dress: true, apron: true, bun: true, glasses: true, boots: "#5a4a3a" },
 };
@@ -112,6 +115,7 @@ export class Personagem3D {
   private sapatoE: THREE.Mesh; private sapatoD: THREE.Mesh;
   private tronco: THREE.Mesh;
   private boca: THREE.Mesh;
+  private rosto: THREE.Mesh;
   constructor(private quem: Quem) {
     const L = LOOKS[quem];
     const add = <T extends THREE.Mesh>(m: T, parent: THREE.Object3D) => { m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
@@ -152,6 +156,7 @@ export class Personagem3D {
     this.faceMat = new THREE.MeshBasicMaterial({ map: faceTex("smile", false, 0), transparent: true, depthWrite: false });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.52), this.faceMat);
     face.position.set(0, -0.015, -0.286); face.rotation.y = Math.PI; face.layers.set(NOINK); face.renderOrder = 2;
+    this.rosto = face;
     this.head.add(face);
     for (const s of [-1, 1]) { // orelhas
       const o = add(new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), toon(L.skin)), this.head);
@@ -228,6 +233,10 @@ export class Personagem3D {
     this.tronco.scale.set(respira, 1, respira);
     this.head.rotation.z = ((p.headTilt ?? 0) * Math.PI) / 180 + Math.sin(t * 1.7) * 0.02 + fala * Math.sin(t * 9) * 0.03;
     this.head.rotation.y = -(p.look ?? 0) * 0.32;
+    // LABS: o rosto (olhos) desliza para o alvo novo 5 quadros antes de a
+    // cabeca virar; na troca de expressao a cabeca estoura e assenta.
+    this.rosto.position.x = ((p.olhoLook ?? p.look ?? 0) - (p.look ?? 0)) * 0.045;
+    this.head.scale.setScalar(p.exprBounce ?? 1);
     this.head.rotation.x = fala * 0.06; // cabeca acompanha a enfase
     this.boca.scale.y = 0.12 + fala * 1.15; // boca abre na silaba forte, fecha no silencio
     this.boca.scale.x = 1.15 - fala * 0.25;
@@ -235,8 +244,9 @@ export class Personagem3D {
     const ombroY = RIG.ombroY + senta + cai + bob;
     // maos: alvo do elenco (objeto) ou gesto padrao, sempre pelo IK seguro
     const gesto = (lado: number): MaoAlvo => {
-      if (p.point !== undefined && lado > 0) return { dx: 0.34, dy: 0.52 }; // aponta p/ descricao
-      if (p.wave !== undefined && lado > 0) return { dx: 0.44, dy: 1.62 + p.wave * 0.09 + fala * 0.05 }; // acena alto, gesto cresce com a voz
+      const gf = p.gestoFator ?? 1; // LABS: gesto prepara recuando ~6 quadros
+      if (p.point !== undefined && lado > 0) return { dx: 0.34, dy: 0.72 + (0.52 - 0.72) * gf * p.point }; // aponta p/ descricao
+      if (p.wave !== undefined && lado > 0) return { dx: 0.34 + 0.1 * gf, dy: 0.72 + (0.9 + p.wave * 0.09 + fala * 0.05) * gf }; // acena alto, gesto cresce com a voz
       if (p.hold !== undefined && lado > 0) return { dx: 0.4, dy: 1.02 + p.hold * 0.06 };
       if (p.scrub !== undefined) return { dx: lado * 0.12 + p.scrub * 0.17, dy: 0.36 };
       if (anda) return { dx: lado * 0.3, dy: 0.78 + Math.sin(ph + (lado > 0 ? 0 : Math.PI)) * 0.14, dz: -0.05 };

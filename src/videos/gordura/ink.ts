@@ -44,6 +44,7 @@ export type InkOptions = {
   farOpacity?: number; // opacity multiplier reached at distFar
   fadeNear?: number; // m: start of the far fade-out
   fadeFar?: number; // m: lines gone
+  fogStart?: number; // m: ink starts tinting toward fog colour (aerial perspective)
 };
 
 const DEF: Required<InkOptions> = {
@@ -52,7 +53,7 @@ const DEF: Required<InkOptions> = {
   color: "#030303", strength: 1.0,
   widthNear: 5.1, widthFar: 3.3, distNear: 6, distFar: 90, creaseScale: 0.8, // round 3: creases 0.64 -> 0.8 (building corners)
   depthLo: 0.01, depthHi: 0.03, angleLo: 35, angleHi: 50, concaveGain: 0.7, // depth jumps from 1 %; creases from 35 deg (roof eaves)
-  farOpacity: 0.95, fadeNear: 150, fadeFar: 450,
+  farOpacity: 0.95, fadeNear: 150, fadeFar: 450, fogStart: 60,
 };
 
 const FS_VERT = /* glsl */ `
@@ -117,6 +118,7 @@ uniform float strength;
 uniform float useMain;
 uniform float pxScale;   // output px per 1080x1920 px
 uniform vec2 fogRange;   // scene fog near / far (m); far <= near = no fog tint
+uniform vec3 lightDir;   // view-space direction TO the light; zero = uniform width
 uniform float fogStart;  // ink stays pure black up to here (m), then tints toward the fog colour
 varying vec2 vUv;
 
@@ -155,6 +157,11 @@ void main() {
 
   float t = clamp(log(zc / dNear) / log(dFar / dNear), 0.0, 1.0);
   float w = mix(wNear, wFar, t) * pxScale;           // silhouette line width (output px) at this distance, near side only
+  // LABS: outline thick on the shadow side, thin on the lit side (never pure black)
+  if (dot(lightDir, lightDir) > 0.25) {
+    float luz = clamp(0.5 + 0.5 * dot(normalize(nc.xyz), normalize(lightDir)), 0.0, 1.0);
+    w *= mix(1.35, 0.72, luz);
+  }
   float hc = 0.5 * w * creaseScale;                  // crease line half width (px), drawn on both faces
   float Wc = 1.0 / zc;
   vec3 n0 = nc.xyz;
@@ -283,7 +290,8 @@ export class InkPass extends Pass {
       creaseScale: { value: o.creaseScale }, depthLo: { value: o.depthLo }, depthHi: { value: o.depthHi },
       cosLo: { value: Math.cos((o.angleLo * Math.PI) / 180) }, cosHi: { value: Math.cos((o.angleHi * Math.PI) / 180) },
       concaveGain: { value: o.concaveGain }, farOpacity: { value: o.farOpacity },
-      fadeNear: { value: o.fadeNear }, fadeFar: { value: o.fadeFar }, strength: { value: o.strength }, useMain: { value: 0 }, pxScale: { value: 1 }, fogRange: { value: new THREE.Vector2(0, 0) }, fogStart: { value: 60 },
+      fadeNear: { value: o.fadeNear }, fadeFar: { value: o.fadeFar }, strength: { value: o.strength }, useMain: { value: 0 }, pxScale: { value: 1 }, fogRange: { value: new THREE.Vector2(0, 0) }, fogStart: { value: o.fogStart ?? 60 },
+      lightDir: { value: new THREE.Vector3() },
     });
     this.compMat = fs(COMP_FRAG, {
       inputBuffer: { value: null }, tMask: { value: this.maskRT.texture }, tNormal: { value: this.rt.texture },
@@ -294,6 +302,12 @@ export class InkPass extends Pass {
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.maskMat);
     this.quad.frustumCulled = false;
     this.fsScene.add(this.quad);
+  }
+
+  /** LABS: direction TO the light in world space; outline thickens on the shadow side. */
+  setLight(dirWorld: THREE.Vector3, camera: THREE.PerspectiveCamera) {
+    const v = dirWorld.clone().applyQuaternion(camera.quaternion.clone().invert());
+    (this.maskMat.uniforms.lightDir.value as THREE.Vector3).copy(v);
   }
 
   /** live tuning, e.g. ink.set({ widthNear: 4.2, concaveGain: 0.5 }) */

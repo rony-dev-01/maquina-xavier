@@ -1,6 +1,7 @@
 // Linha do tempo e camera: blocos pelos limites reais da narracao (5 ou 8),
 // plano novo a cada 2,5-3,5s por viagem de camera, nunca parada, sem desfoque.
 import { FPS, MotorProps, V3, clamp01, papelAt, tempoPalavra, tempoPalavraCena } from "./tipos";
+import { camContinua } from "./labs";
 
 export type Light = "day" | "golden";
 export const cenaAt = (p: MotorProps, t: number) => {
@@ -52,20 +53,6 @@ export const flashAt = (p: MotorProps, f: number): number => {
 
 export type Cam = { pos: V3; look: V3; fov: number; roll: number };
 type Shot = Partial<Cam> & { pos: V3; look: V3 };
-const glide = (u: number) => { const x = clamp01(u); return x * x * x * (x * (6 * x - 15) + 10); };
-const mix = (a: Cam, b: Cam, k: number): Cam => ({
-  pos: a.pos.map((v, i) => v + (b.pos[i] - v) * k) as V3,
-  look: a.look.map((v, i) => v + (b.look[i] - v) * k) as V3,
-  fov: a.fov + (b.fov - a.fov) * k, roll: a.roll + (b.roll - a.roll) * k,
-});
-const creep = (pos: V3, look: V3, f: number, f0: number, rate = 0.0022, rest: Partial<Cam> = {}): Cam => {
-  const k = Math.max(0.92, Math.exp(-rate * Math.max(0, f - f0))), fov = rest.fov ?? 46; // lente aproxima no maximo ~8%, nunca corta
-  const drift = Math.min(0.18, Math.max(0, f - f0) * 0.0025);
-  return {
-    pos: [pos[0] + drift, pos[1] + drift * 0.25, pos[2]], look, roll: rest.roll ?? 0,
-    fov: (360 / Math.PI) * Math.atan(Math.tan((fov * Math.PI) / 360) * k),
-  };
-};
 
 /** planos por papel (palco: fundo z~2, heroi z~0, causa a esquerda, ajudante a direita) */
 const PLANOS: Record<string, Shot[]> = {
@@ -206,40 +193,17 @@ const planosCena = (p: MotorProps, cena: number): { t: number; shot: Shot }[] =>
   }
   return out;
 };
-const camPlanos = (p: MotorProps, cena: number, t: number, f: number): Cam => {
-  const planos = planosCena(p, cena);
-  let idx = 0;
-  planos.forEach((pl, i) => { if (t >= pl.t - 0.12) idx = i; });
-  const atual = planos[idx];
-  // aproximacao lenta de lente (~4% por plano) + deslize lateral curto
-  const taxa = p.config.cenas.length === 12 ? 0.0018 : 0.0005; // avanco lento sempre, nunca parada
-  let c = creep(atual.shot.pos, atual.shot.look, f, (atual.t - 0.12) * FPS, taxa, atual.shot);
-  if (idx > 0) {
-    const prev = planos[idx - 1];
-    const cPrev = creep(prev.shot.pos, prev.shot.look, f, (prev.t - 0.12) * FPS, taxa, prev.shot);
-    c = mix(cPrev, c, glide((t - (atual.t - 0.12)) / 0.32)); // corte seco curto no inicio da palavra
-  }
-  return c;
-};
-
 export const camAt = (p: MotorProps, cenaBruta: number, f: number): Cam => {
   const cena = Math.min(Math.max(1, cenaBruta), p.config.cenas.length);
-  const t = f / FPS, a = p.limites[cena - 1] ?? 0, b = p.limites[cena] ?? a + 1;
-  let c: Cam;
-  if (p.config.cenas.length === 8 && p.config.ajudante === "airfryer" && !(p.config.cenas[cena - 1]?.planos?.length)) {
-    const marcos = marcosCamera(p);
-    let idx = 0;
-    marcos.forEach((m, i) => { if (t >= m.t - 0.35) idx = i; }); // comeca a viajar um pouco antes da palavra
-    const atual = marcos[idx], ini = atual.t - 0.35;
-    c = creep(atual.shot.pos, atual.shot.look, f, ini * FPS, 0.0022, atual.shot);
-    if (idx > 0) {
-      const prev = marcos[idx - 1];
-      const cPrev = creep(prev.shot.pos, prev.shot.look, f, (prev.t - 0.35) * FPS, 0.0022, prev.shot);
-      c = mix(cPrev, c, glide((t - ini) / 0.7));
-    }
-  } else {
-    c = camPlanos(p, cena, t, f);
-  }
+  const t = f / FPS;
+  // LABS (23/12/2026): camera continua de verdade — soma de viagens
+  // sobrepostas com curva picoSuave + deriva que nunca zera + zoom em log
+  // (labs.ts). Antes: glide de 0,32s com velocidade zero nas pontas e
+  // picos de 8,8 m/s; o conferidor mede vale/pico entre 10% e 85%.
+  const marcos = p.config.cenas.length === 8 && p.config.ajudante === "airfryer" && !(p.config.cenas[cena - 1]?.planos?.length)
+    ? marcosCamera(p)
+    : planosCena(p, cena);
+  let c: Cam = camContinua(marcos, t, p.limites[cena - 1] ?? 0);
   if (p.config.cenas.length === 8) for (const k of [tempoPalavra(p, "escorregava", p.palavras.problema + 1.7) + 0.35, tempoPalavra(p, "escorreguei", (p.palavras.falha ?? -9) + 6.4) + 0.35, tempoPalavra(p, "teste", p.palavras.resolve + 0.3)]) {
     const n = Math.round((t - k) * FPS);
     if (n >= 0 && n < 7) {

@@ -4,6 +4,7 @@
 import { Pen, bodyFront, Outfit, FrontOpts, fxNote } from "../videos/gordura/toon";
 import { MotorProps, VILAO_CORES, smooth, clamp01, faseAt, tempoPalavra, humorAt, energiaAt } from "./tipos";
 import { Quem, Pose3D, MaoAlvo, alvoSeguro } from "./personagem3d";
+import { QUADROS_OLHO, bounceExpressao, recuoGesto } from "./labs";
 
 export type Place = {
   key: string; draw: (p: Pen) => void; x: number; y: number; z: number;
@@ -313,7 +314,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
     out.fx.push({ key, cw: 400, ch: 400, draw, x, y, z, w, h, rot });
   // placa da epoca: objeto de madeira no chao, INTEIRA dentro do quadro
   const epoca = p.config.cenas[cena - 1]?.epoca;
-  if (epoca && !epoca.includes("ERRO") && epoca !== "Hoje") fx(`epoca|${epoca}`, placaEpoca(epoca), 0.95, 0.5, 0.62, 0.42, 0.1); // placa na frente a esquerda, nunca atras de personagem/panela
+  if (epoca && !epoca.includes("ERRO") && epoca !== "Hoje") fx(`epoca|${epoca}`, placaEpoca(epoca), 0.05, 0.42, 0.44, 0.32, 0.1) // x=0,6: placa inteira no quadro (0,95 cortava, conferidor 23/12); // placa na frente a esquerda, nunca atras de personagem/panela
   const martelo = (pen: Pen) => { pen.line([[200, 210], [200, 370]], "#8a5a34", 30);
     pen.poly([[118, 128], [282, 128], [282, 212], [118, 212]], "#7d848c", 10); };
   const leque = (pen: Pen) => { for (let i = -2; i <= 2; i++)
@@ -443,9 +444,9 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
     }
     case 9: { // erro 1: cesto LOTADO na mao dela, ar bate e volta (X) -> espalhado (visto)
       const lotado = u < 0.55;
-      const mR = mao(-0.6, 0.25, 1, 0.52, 1.22, 0, 1);
-      ator("mulher", MULHER, { mode: "stand", expr: lotado ? "nervous" : "laugh", gripL: mR.alvo, look: 1, blink }, -0.6, 0.25, 1, 0, { L: mR });
-      blob(-0.6);
+      const mR = mao(-0.48, 0.25, 1, 0.52, 1.22, 0, 1);
+      ator("mulher", MULHER, { mode: "stand", expr: lotado ? "nervous" : "laugh", gripL: mR.alvo, look: 1, blink }, -0.48, 0.25, 1, 0, { L: mR }); // x=-0,48: corpo inteiro no close (conferidor)
+      blob(-0.48);
       fx("setas-ar", setasAr, 0.62, 1.66, 1.05, 0.84, 1.1, lotado ? Math.sin(t * 10) * 0.16 : (t * 1.9) % (Math.PI * 2));
       if (lotado) for (let i = 0; i < 4; i++) // batatas transbordando do cesto
         fx(`batata-lotada|${i}`, batataDraw(false), 0.38 + i * 0.17, 1.62 + (i % 2) * 0.1, 0.2, 0.28, 1.2, i * 0.8);
@@ -506,7 +507,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
       fx("tigela-batatas", (pen) => { pen.poly([[60, 190], [340, 190], [300, 320], [100, 320]], "#0ea5a4", 10);
           for (let i = 0; i < 5; i++) pen.poly([[110 + i * 42, 96], [136 + i * 42, 104], [128 + i * 42, 196], [104 + i * 42, 188]], "#f7c948", 8); },
         -0.08, 0.82, 0.72, 0.5, 0.38);
-      fx("placa-batata", placaTexto(["Tudo por causa", "de uma batata"]), -1.12, 1.85, 0.74, 0.47, 2.05); // repete a 1a imagem, longe de janela/luminaria
+      // placa da batata nao repete aqui: ficava cortada/atras da janela nas fotos (critica 23/12)
       // cartao do produto GRANDE, INTEIRO no quadro, so na ultima cena
       fx("cartao-produto", (pen) => {
         pen.poly([[36, 70], [364, 70], [364, 372], [36, 372]], "#fff7e6", 10);
@@ -525,7 +526,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
   return out;
 };
 
-export const stage = (p: MotorProps, cena: number, t: number): Stage => {
+const stageBase = (p: MotorProps, cena: number, t: number): Stage => {
   if (p.config.cenas.length === 12) return stageInventor(p, cena, t);
   const out: Stage = { places: [], fx: [] };
   const cores = VILAO_CORES[p.config.vilao];
@@ -716,4 +717,72 @@ export const stage = (p: MotorProps, cena: number, t: number): Stage => {
     }
   }
   return out;
+};
+
+/** LABS (23/12/2026): olho 5 quadros antes da cabeca, expressao com bounce
+ *  e gesto livre com recuo de ~6 quadros. Tudo por amostragem do proprio
+ *  palco nos quadros anteriores (funcao pura do tempo: render paralelo e
+ *  foto solta dao o mesmo resultado). Mao segurando objeto nao recua:
+ *  objeto na mao manda mais que o gesto. */
+const cachePalco = new WeakMap<MotorProps, Map<string, Stage>>();
+const palcoEm = (p: MotorProps, cena: number, t: number): Stage => {
+  let mapa = cachePalco.get(p);
+  if (!mapa) { mapa = new Map(); cachePalco.set(p, mapa); }
+  const chave = `${cena}|${Math.round(t * 30)}`;
+  let st = mapa.get(chave);
+  if (!st) {
+    if (mapa.size > 6000) mapa.clear();
+    st = stageBase(p, cena, t);
+    mapa.set(chave, st);
+  }
+  return st;
+};
+export const stage = (p: MotorProps, cena: number, t: number): Stage => {
+  const atual = palcoEm(p, cena, t);
+  const ini = p.limites[cena - 1] ?? 0;
+  const atores = atual.places.filter((pl) => pl.ator3d);
+  if (!atores.length || t - ini < 1 / 30) return atual;
+  // historico de poses por indice de ator (mesma ordem de entrada)
+  const historico: (Pose3D | undefined)[][] = atores.map(() => []);
+  for (let q = 1; q <= 18; q++) {
+    const tq = t - q / 30;
+    if (tq < ini) break;
+    const antes = palcoEm(p, cena, tq).places.filter((pl) => pl.ator3d);
+    atores.forEach((pl, i) => {
+      const par = antes[i]?.ator3d?.quem === pl.ator3d!.quem ? antes[i] : antes.find((a) => a.ator3d!.quem === pl.ator3d!.quem);
+      historico[i][q] = par?.ator3d?.pose;
+    });
+  }
+  atores.forEach((pl, i) => {
+    const pose = pl.ator3d!.pose, hist = historico[i];
+    // olhoLook guarda o look original (cache muta a pose: ler dele, nao do
+    // look ja atrasado, para o atraso ser exatamente 5 quadros sempre)
+    pose.olhoLook = pose.olhoLook ?? pose.look ?? 0;
+    const cabeca = hist[QUADROS_OLHO];
+    if (cabeca) pose.look = cabeca.olhoLook ?? cabeca.look ?? pose.look;
+    // bounce: quadros desde a ultima troca de expressao
+    let troca = 14;
+    for (let q = 1; q <= 14; q++) if (!hist[q] || hist[q]!.expr !== pose.expr) { troca = q - 1; break; }
+    pose.exprBounce = bounceExpressao(troca / 30);
+    // LABS: rosto reage a cada ~4 palavras (~1,6s) com pulso pequeno,
+    // preso ao inicio real da palavra — expressao viva sem trocar o humor
+    const palavras = (p.legendas ?? []).flatMap((b) => b.palavras);
+    let ultima = -1;
+    palavras.forEach((w, wi) => { if (w.inicio <= t) ultima = wi; });
+    if (ultima >= 0 && ultima % 4 === 0) {
+      const desde = t - palavras[ultima].inicio;
+      if (desde < 0.3) pose.exprBounce = Math.max(pose.exprBounce, 1 + 0.045 * Math.sin((desde / 0.3) * Math.PI));
+    }
+    // recuo: gesto livre (acenar/apontar) prepara recuando ~6 quadros
+    const gesto = pose.wave !== undefined || pose.point !== undefined;
+    if (gesto) {
+      let inicio = 18;
+      for (let q = 1; q <= 18; q++) {
+        const h = hist[q];
+        if (!h || (h.wave === undefined && h.point === undefined)) { inicio = q - 1; break; }
+      }
+      pose.gestoFator = recuoGesto(inicio);
+    }
+  });
+  return atual;
 };

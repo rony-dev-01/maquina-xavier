@@ -1,6 +1,6 @@
 // Composicao generica HistoriaProduto: le as props do produto (config + tempos da
 // narracao) e monta as 5 cenas com o acabamento da maquina Xavier:
-// contorno preto -> bloom -> tone map NEUTRAL -> cor. SEM desfoque, SEM plaquinha no topo;
+// contorno marrom-ameixa (LABS) -> bloom -> tone map NEUTRAL -> cor. SEM desfoque, SEM plaquinha no topo;
 // legenda palavra por palavra no terco inferior (molde 1 minuto).
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
@@ -13,6 +13,7 @@ import { InkPass, noInkFallback } from "../videos/gordura/ink";
 import { GradeEffect, GRADES, GRADE_STRENGTH, gradeFor } from "../videos/gordura/grade";
 import { MotorProps } from "./tipos";
 import { layersAt, lightAt, flashAt } from "./tempo";
+import { CAMADAS, CONTORNO } from "./labs";
 
 const makeBloom = () => {
   const b = new BloomEffect({ blendFunction: BlendFunction.ADD, intensity: 0.5, luminanceThreshold: 1.0, luminanceSmoothing: 0.2, mipmapBlur: true, levels: 6, radius: 0.6 });
@@ -27,7 +28,7 @@ const Inner: React.FC<{ p: MotorProps; cena: number }> = ({ p, cena }) => {
   const { camera, scene } = useThree();
   const mundo = useMemo(() => new Mundo(p), [p]);
   const fx = useMemo(() => ({
-    ink: new InkPass(scene, camera as THREE.PerspectiveCamera),
+    ink: new InkPass(scene, camera as THREE.PerspectiveCamera, { color: CONTORNO, fogStart: CAMADAS.fog.perto }), // LABS: contorno marrom-ameixa, nunca preto puro
     bloom: makeBloom(),
     tone: new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }),
     grade: new GradeEffect(GRADES.day, GRADE_STRENGTH.day),
@@ -46,6 +47,7 @@ const Inner: React.FC<{ p: MotorProps; cena: number }> = ({ p, cena }) => {
   useEffect(() => () => { composer.removeAllPasses(); }, [composer]);
   useFrame((_, dt) => { composer.render(dt); }, 1);
   mundo.update(cena, f, camera as THREE.PerspectiveCamera, scene);
+  fx.ink.setLight(mundo.luzDir(), camera as THREE.PerspectiveCamera); // grosso na sombra, fino na luz
   noInkFallback(mundo.root);
   gradeFor(fx.grade, lightAt(p, cena));
   return <primitive object={mundo.root} dispose={null} />;

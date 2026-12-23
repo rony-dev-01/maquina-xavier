@@ -207,3 +207,28 @@ O que o Google (Modo IA) só colou como código quebrado no chat, aqui virou pe�
 2. Registrar o nome no catálogo (`pecas.ts`), neste CARDAPIO, em `src/motor/tipos.ts`/`motor/comum.py` se for escolha do JSON, e no `PROMPT-GERAR-HISTORIA.md`, tudo na mesma mudança.
 3. Criar/atualizar um produto de exemplo usando a peça e rodar a checklist inteira (validador, conferir-quadros, conferir-boneco, conferir-legenda, tsc) antes de entregar.
 4. A partir daí qualquer IA pode usar a peça no `historia.json` e ela serve para sempre.
+
+## 23/12/2026 — Melhorias LABS (histórias em código)
+Estudo do vídeo LABS aplicado ao nosso motor (`src/motor/labs.ts`), com as
+regras da casa por cima (sem desfoque, sem plaquinha no topo, objeto na mão,
+braço sem cruzar, legenda sem sobreposição). Peças/movimentos novos:
+- `camera-continua`: viagens sobrepostas com curvas nomeadas (pico, picoSuave,
+  freioLongo, arranqueTardio, geo), deriva que nunca zera e zoom somando no
+  log. Prova: `node scripts/conferir-camera.mjs` (vale/pico entre 10% e 85%).
+- `objeto-cruzando-lente`: caixotes de madeira cruzam a lente em 10 quadros
+  na troca de cena, mascarando o corte seco (nunca fusão fantasma).
+- `olho-antes-cabeca`: olho sai 5 quadros antes da cabeça; expressão troca
+  com bounce de ~11%; gesto livre prepara recuando ~6 quadros (mão com
+  objeto não recua).
+- `cor-protagonista`: cor exclusiva que não existe no fundo (jaqueta
+  verde-azulada do herói com armário de madeira atrás; lenço vermelho do
+  Fred). Contorno marrom-ameixa `#40222e`, grosso na sombra e fino na luz.
+- `mundo-3-camadas`: frente nítida nas bordas (planta/cadeira/balcão/cerca),
+  ação no meio, fundo com perspectiva aérea (fog 5,5–18m); algo vivo em
+  toda cena (poeira de luz, passarinho no peitoril, trem, fogo, cortina).
+- `audio-labs`: ducking da música na fala (−7 dB), 1s de silêncio da cama
+  antes da virada, mix em −14 LUFS medido. Prova: `scripts/conferir-audio.py`.
+- `prova-antes-render`: checklist automática completa antes do vídeo
+  (`scripts/prova-antes-render.mjs`, chamada pelo `preparar.py --video`);
+  fotos em metade do tamanho e `--cena=N` refaz só a cena mudada.
+- Crítica de diretor documentada em `CRITICA-DIRETOR.md` (máx. 2 rodadas/cena).

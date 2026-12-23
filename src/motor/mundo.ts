@@ -10,6 +10,7 @@ import { NOINK } from "../videos/gordura/ink";
 import { Pool, Actor, Fx } from "../videos/gordura/cast";
 import { MotorProps, smooth, clamp01, faseAt, tempoPalavra } from "./tipos";
 import { amanhecerAt, camAt, lightAt } from "./tempo";
+import { CAMADAS, transicaoLente } from "./labs";
 import { stage } from "./elenco";
 import { Personagem3D, Quem } from "./personagem3d";
 import { criarTrem, atualizarTrem, criarPassaro, atualizarPassaro, criarLinhasVelocidade, atualizarLinhasVelocidade } from "./pecas";
@@ -38,7 +39,7 @@ export class Mundo {
   root = new THREE.Group();
   private hemi = new THREE.HemisphereLight("#fff2d8", "#8a6a4a", 0.7);
   private sun = new THREE.DirectionalLight("#fff0d6", 2.6);
-  private fog = new THREE.Fog("#f3e2b8", 14, 60);
+  private fog = new THREE.Fog("#f3e2b8", CAMADAS.fog.perto, CAMADAS.fog.longe); // LABS: perspectiva aerea, cor longe embranquece
   private pool = new Pool();
   private actors: Actor[] = [];
   private bonecos: Record<string, Personagem3D[]> = {}; // personagem 3D padrao Dumont por quem
@@ -59,6 +60,10 @@ export class Mundo {
   private trem = criarTrem();
   private passaro = criarPassaro();
   private linhasVel = criarLinhasVelocidade();
+  private lente = new THREE.Group(); // LABS: caixotes cruzando a lente na troca de cena
+  private poeiraLuz: THREE.Mesh[] = []; // LABS: algo vivo em toda cena
+  private passaroJanela = criarPassaro();
+  private folhasFrente: THREE.Mesh[] = [];
 
   constructor(private p: MotorProps) {
     const R = this.root, cfg = p.config;
@@ -76,6 +81,67 @@ export class Mundo {
     this.trem.position.set(0, 0, 1.95); this.trem.scale.setScalar(0.72);
     this.linhasVel.position.set(0, 0, 0);
     R.add(this.trem, this.passaro, this.linhasVel);
+    this.camadasLabs();
+  }
+
+  /** Direcao da luz (para o contorno grosso na sombra / fino na luz). */
+  luzDir(): THREE.Vector3 {
+    return this.sun.position.clone().sub(this.sun.target.position).normalize();
+  }
+
+  /** LABS: 3 camadas sempre + algo vivo + objeto cruzando a lente.
+   *  Frente nitida nas bordas (sem desfoque, veto da casa), acao no meio,
+   *  fundo com perspectiva aerea (fog). Inventor ja tem frente por cenario;
+   *  cozinha/sala/quarto ganham planta + cadeira na frente aqui. */
+  private camadasLabs() {
+    const R = this.root, cfg = this.p.config;
+    if (cfg.cenas.length !== 12) {
+      const vaso = new THREE.Mesh(cyl(0.17, 0.23, 0.36, 14), mat("#c94f3d"));
+      vaso.position.set(-1.9, 0.18, -1.15); vaso.castShadow = true; R.add(vaso);
+      for (let i = 0; i < 7; i++) {
+        const folha = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), mat(i % 2 ? "#4e9b47" : "#5da843"));
+        folha.scale.set(0.5, 1.55, 0.5);
+        folha.position.set(-1.9 + Math.sin(i * 1.9) * 0.18, 0.68 + (i % 3) * 0.15, -1.15);
+        folha.rotation.z = Math.sin(i * 1.9) * 0.6;
+        folha.userData = { x0: folha.position.x, rot0: folha.rotation.z, fase: i * 1.3 };
+        this.folhasFrente.push(folha); R.add(folha);
+      }
+      const cadeira = new THREE.Group();
+      const encosto = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.95, 0.09), mat("#8a5a34"));
+      encosto.position.y = 0.62; encosto.castShadow = true;
+      const ripa = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.11), mat("#af7f4d"));
+      ripa.position.y = 0.72;
+      cadeira.add(encosto, ripa);
+      cadeira.position.set(2.0, 0, -1.15); cadeira.rotation.y = -0.25;
+      R.add(cadeira);
+      this.passaroJanela.scale.setScalar(0.62);
+      R.add(this.passaroJanela);
+    }
+    // poeira de luz flutuando: algo vivo ate na cena mais parada
+    for (let i = 0; i < 26; i++) {
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.009 + (i % 3) * 0.004, 8, 6),
+        new THREE.MeshBasicMaterial({ color: "#fff3c4", transparent: true, opacity: 0.35, depthWrite: false }));
+      d.userData = { x: -1.6 + ((i * 37) % 32) / 10, y: 0.5 + ((i * 53) % 22) / 10, z: -0.4 + ((i * 29) % 20) / 10, fase: i * 1.71 };
+      this.poeiraLuz.push(d); R.add(d);
+    }
+    // caixotes de madeira que cruzam a lente na troca de cena (nitidos,
+    // objeto de verdade passando perto da camera, nunca desfoque)
+    for (let nivel = 0; nivel < 3; nivel++) {
+      const caixa = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.92, 0.34), mat(nivel % 2 ? "#a8724a" : "#b9834f"));
+      caixa.position.y = -0.92 + nivel * 0.92;
+      this.lente.add(caixa);
+      for (const dy of [-0.3, 0, 0.3]) {
+        const ripa = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.13, 0.05), mat("#8a5a34"));
+        ripa.position.set(0, caixa.position.y + dy, 0.19); // lado da camera
+        this.lente.add(ripa);
+      }
+      const diagonal = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.13, 0.05), mat("#6e482c"));
+      diagonal.position.set(0, caixa.position.y, 0.2);
+      diagonal.rotation.z = nivel % 2 ? 0.72 : -0.72;
+      this.lente.add(diagonal);
+    }
+    this.lente.visible = false;
+    R.add(this.lente);
   }
 
   private base(piso: THREE.Material, paredeCor: string) {
@@ -239,7 +305,7 @@ export class Mundo {
 
   private cozinha() {
     const b = this.base(lam("pCoz", () => ({ map: rep(pisoTex("#e8dcc4", "#dfd0ae"), 3, 3) })), "#f3e2b8");
-    const arm = mat("#1f8a80"), arm2 = mat("#35938c"), tampo = mat("#d9c9a8"), madeira = mat("#a8724a");
+    const arm = mat("#a8724a"), arm2 = mat("#b9834f"), tampo = mat("#d9c9a8"), madeira = mat("#8a5a34"); // LABS: fundo sem a cor do protagonista
     box(b, -3.4, 0, 1.45, 2.6, 0.86, 2.28, arm);
     box(b, -3.5, 0.86, 1.38, 2.7, 0.95, 2.32, tampo);
     for (let i = 0; i < 6; i++) {
@@ -270,7 +336,7 @@ export class Mundo {
 
   private sala() {
     const b = this.base(lam("pSala", () => ({ map: rep(madeiraTex(), 3, 3) })), "#f0dfC0");
-    const sofa = mat("#2a7f8c"), sofa2 = mat("#3598a6"), madeira = mat("#8a5a34");
+    const sofa = mat("#c94f6d"), sofa2 = mat("#d96a84"), madeira = mat("#8a5a34"); // LABS: sofa fora da cor do protagonista
     // sofa grande ao fundo (monstrinhos fazem festa nele), almofadas coloridas
     box(b, -2.5, 0.32, 1.35, 0.7, 0.72, 2.25, sofa);
     box(b, -2.5, 0.72, 1.95, 0.7, 1.45, 2.28, sofa);
@@ -481,8 +547,8 @@ export class Mundo {
       for (let i = 0; i < 9; i++) caixa(g, -2.4 + i * 0.45, 1.5, 2.26, -2.02 + i * 0.45, 1.92, 2.3, i % 2 ? "#bfe3f5" : "#f3fbf3"); // azulejos
       for (const cx of [-0.78, 0, 0.78]) { caixa(g, cx - 0.3, 0.44, 1.12, cx + 0.3, 1.18, 1.2, "#8a5a34"); caixa(g, cx - 0.24, 0.56, 1.1, cx + 0.24, 1.08, 1.14, "#af7f4d"); caixa(g, cx - 0.32, 0.4, 0.78, cx + 0.32, 0.46, 1.18, "#a8724a"); } // cadeiras
       for (let i = 0; i < 5; i++) { const fruta = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), mat(["#e5383b", "#f07818", "#ffd23f", "#7ac74f", "#e5383b"][i])); fruta.position.set(-1.75 + i * 0.14, 1.06, 1.72); g.add(fruta); }
-      caixa(g, -2.4, 0, 1.45, 1.6, 0.88, 2.28, "#1f8a80"); caixa(g, -2.5, 0.88, 1.38, 1.7, 0.97, 2.32, "#e8e2d4");
-      caixa(g, -2.4, 2.3, 1.9, -1.15, 3.15, 2.3, "#35938c"); caixa(g, 0.95, 2.3, 1.9, 1.6, 3.15, 2.3, "#35938c");
+      caixa(g, -2.4, 0, 1.45, 1.6, 0.88, 2.28, "#a8724a") // LABS: fundo sem a cor do protagonista; caixa(g, -2.5, 0.88, 1.38, 1.7, 0.97, 2.32, "#e8e2d4");
+      caixa(g, -2.4, 2.3, 1.9, -1.15, 3.15, 2.3, "#b9834f"); caixa(g, 0.95, 2.3, 1.9, 1.6, 3.15, 2.3, "#b9834f");
       caixa(g, 1.95, 0, 1.4, 2.8, 2.25, 2.3, "#cfd8dc");
       caixa(g, -1.1, 0.005, -0.25, 1.1, 0.025, 0.75, "#e86a3c");
       caixa(g, -1.05, 0.46, 0.32, 0.85, 0.55, 0.95, "#a8724a"); // mesa da familia
@@ -755,6 +821,38 @@ export class Mundo {
     if (this.trem.visible) atualizarTrem(this.trem, t);
     this.passaro.visible = aoArLivre && amanhecer > 0.35;
     if (this.passaro.visible) atualizarPassaro(this.passaro, t);
+    // LABS: objeto cruzando a lente mascara o corte seco da troca de cena
+    const lente = transicaoLente(p, f);
+    this.lente.visible = lente.ativa;
+    if (lente.ativa) {
+      const frente = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+      const direita = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+      this.lente.position.copy(cam.position)
+        .addScaledVector(frente, 1.25)
+        .addScaledVector(direita, lente.direcao * (lente.progresso - 0.5) * 2.3);
+      this.lente.position.y -= 0.15;
+      this.lente.quaternion.copy(cam.quaternion);
+    }
+    // LABS: algo vivo em toda cena (poeira de luz, planta, passarinho)
+    for (const d of this.poeiraLuz) {
+      const u = d.userData;
+      d.position.set(u.x + Math.sin(t * 0.35 + u.fase) * 0.16,
+        0.4 + ((u.y + t * 0.045) % 2.4), u.z + Math.cos(t * 0.28 + u.fase) * 0.1);
+    }
+    for (const folha of this.folhasFrente)
+      folha.rotation.z = folha.userData.rot0 + Math.sin(t * 1.6 + folha.userData.fase) * 0.05;
+    if (cfg.cenas.length !== 12) {
+      const sill = cfg.cenario === "sala" ? { x: 0.85, y: 1.66 } : cfg.cenario === "quarto" ? { x: 0.45, y: 1.73 } : { x: 0.05, y: 1.6 };
+      this.passaroJanela.visible = amanhecer > 0.25;
+      this.passaroJanela.position.set(sill.x + Math.sin(t * 0.7) * 0.2,
+        sill.y + Math.abs(Math.sin(t * 2.6)) * 0.05, 2.0);
+      this.passaroJanela.rotation.y = Math.cos(t * 0.7) > 0 ? 0 : Math.PI;
+      const batida = Math.sin(t * 13) * 0.5;
+      this.passaroJanela.traverse((o) => {
+        if (o.name === "asaE") o.rotation.x = batida;
+        if (o.name === "asaD") o.rotation.x = -batida;
+      });
+    }
     // linhas de velocidade: escorregao/tropeco/corrida e sacudida do cesto
     const correndo = (cfg.cenas.length !== 12 && ["problema", "falha"].includes(fase)
       && ["escorregar", "tropecar"].includes(cfg.problema))

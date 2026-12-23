@@ -497,15 +497,30 @@ def main():
     historia, props, props_path = preparar(pasta)
     rel_props = props_path.relative_to(BASE).as_posix()
     if modo == "fotos":
+        # rascunho em metade do tamanho; --cena=N refaz so a cena mudada
+        # (estudo LABS: prova em imagem e refazer so o que mudou)
         fotos = BASE / "fotos"
         fotos.mkdir(exist_ok=True)
+        so_cena = next((int(a.split("=")[1]) for a in sys.argv
+                        if a.startswith("--cena=")), None)
         for i in range(len(props["limites"]) - 1):
+            if so_cena is not None and i + 1 != so_cena:
+                continue
             meio = int((props["limites"][i] + props["limites"][i + 1]) / 2 * FPS)
             rodar(["npx", "remotion", "still", "src/index.ts", "HistoriaProduto",
                    f"fotos/{pasta.name}-{i + 1}.png", f"--frame={meio}",
-                   f"--props={rel_props}", "--scale=0.5", f"--gl={__import__('os').environ.get('REMOTION_GL','angle')}", '--chromium-flags={"enable-unsafe-swiftshader":true}'])
+                   f"--props={rel_props}", "--scale=0.5", f"--gl={__import__('os').environ.get('REMOTION_GL','angle')}"])
         print(f"\nFotos na pasta fotos/ ({pasta.name}-1 a {len(props['limites']) - 1}). Me manda todas.")
     elif modo == "video":
+        # LABS: prova antes de renderizar — checklist automatica completa
+        # (camera, quadros, boneco, legenda, LABS, audio, regras da casa).
+        # --sem-prova pula (so para emergencia; o normal e provar antes).
+        if "--sem-prova" not in sys.argv:
+            print("\nProva antes do render (checklist automatica)...")
+            r = subprocess.run(["node", "scripts/prova-antes-render.mjs"], cwd=BASE)
+            if r.returncode != 0:
+                print("\nProva falhou: nada renderizado. Corrigir o que ela apontou.")
+                sys.exit(r.returncode)
         from datetime import datetime
         saida = BASE / "saida"
         saida.mkdir(exist_ok=True)
@@ -515,7 +530,9 @@ def main():
         nome = f"{pasta.name}-{carimbo}.mp4"
         rodar(["npx", "remotion", "render", "src/index.ts", "HistoriaProduto",
                f"saida/{nome}", "--codec", "h264", "--crf", "16",
-               f"--props={rel_props}", f"--gl={__import__('os').environ.get('REMOTION_GL','angle')}", '--chromium-flags={"enable-unsafe-swiftshader":true}', "--concurrency=2", "--timeout=180000"])
+               f"--props={rel_props}", f"--gl={__import__('os').environ.get('REMOTION_GL','angle')}",
+               "--chromium-flags={\"enable-unsafe-swiftshader\":true}",
+               f"--concurrency={__import__('os').environ.get('REMOTION_CONCURRENCY','4' if __import__('os').environ.get('CI') else '2')}"])
         # UM video so, com nome unico de data/hora. Antes tambem saia uma
         # copia com nome fixo e parecia que gerava dois videos iguais.
         print(f"\nPronto: saida/{nome} - assiste e me fala o que achou.")
