@@ -1,0 +1,567 @@
+{
+ "titulo": "A batata frita que irritou um inventor",
+ "cenario": "cozinha-moderna",
+ "vilao": "gordura",
+ "ajudante": "airfryer",
+ "causa": "frigideira",
+ "problema": "escorregar",
+ "produto": {
+  "nome": "Haier Fritadeira Air Fryer 7L com controle digital, 1800W, preta, 127V",
+  "link": "TROQUE-PELO-SEU-LINK",
+  "aviso": "Atenção: este modelo é 127V. Confira a voltagem da sua casa antes de comprar."
+ },
+ "cenas": [
+  {
+   "papel": "oficina-gancho",
+   "narracao": "Um holandês se irritou com uma fritadeira e resolveu construir a própria.",
+   "voz": {
+    "emocao": "drama",
+    "enfase": [
+     "irritou",
+     "própria"
+    ],
+    "pausa_antes_ms": 0
+   },
+   "cenario": "oficina",
+   "acao": "montar_prototipo",
+   "epoca": "2005",
+   "camera": "aproximar",
+   "planos": [
+    {
+     "em": "holandês",
+     "plano": "medio",
+     "foco": "fred"
+    },
+    {
+     "em": "irritou",
+     "plano": "close",
+     "foco": "fred"
+    },
+    {
+     "em": "construir",
+     "plano": "detalhe",
+     "foco": "bancada"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "humor",
+     "quem": "fred",
+     "em": "irritou",
+     "humor": "susto"
+    },
+    {
+     "tipo": "mexer",
+     "quem": "fred",
+     "em": "construir",
+     "alvo": "bancada",
+     "som": "martelo"
+    }
+   ]
+  },
+  {
+   "papel": "erro-promessa",
+   "narracao": "E guarda isso: no final tem três erros que amolecem a sua batata.",
+   "voz": {
+    "emocao": "drama",
+    "enfase": [
+     "três",
+     "amolecem"
+    ],
+    "pausa_antes_ms": 450
+   },
+   "cenario": "cozinha-moderna",
+   "acao": "segurar_batata_mole",
+   "epoca": "3 ERROS",
+   "camera": "aproximar",
+   "planos": [
+    {
+     "em": "guarda",
+     "plano": "medio",
+     "foco": "mulher"
+    },
+    {
+     "em": "três",
+     "plano": "close",
+     "foco": "placa"
+    },
+    {
+     "em": "amolecem",
+     "plano": "detalhe",
+     "foco": "mulher"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "pegar",
+     "quem": "mulher",
+     "em": "guarda",
+     "obj": "batata"
+    },
+    {
+     "tipo": "humor",
+     "quem": "mulher",
+     "em": "amolecem",
+     "humor": "pensando"
+    }
+   ]
+  },
+  {
+   "papel": "vila",
+   "narracao": "Volta no tempo: cozinhar era abanar fogo e respirar fumaça.",
+   "voz": {
+    "emocao": "tristeza",
+    "enfase": [
+     "fumaça"
+    ],
+    "pausa_antes_ms": 550
+   },
+   "cenario": "vila",
+   "acao": "abanar_fogo",
+   "epoca": "Antigamente",
+   "camera": "de_cima",
+   "planos": [
+    {
+     "em": "tempo",
+     "plano": "aberto"
+    },
+    {
+     "em": "abanar",
+     "plano": "medio",
+     "foco": "fogueira"
+    },
+    {
+     "em": "fumaça",
+     "plano": "close",
+     "foco": "avo"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "pegar",
+     "quem": "avo",
+     "em": "abanar",
+     "obj": "leque"
+    }
+   ]
+  },
+  {
+   "papel": "avo-frita",
+   "narracao": "Depois veio o fogão, e com ele a panela cheia de óleo.",
+   "voz": {
+    "emocao": "neutro-contador",
+    "enfase": [
+     "fogão",
+     "óleo"
+    ],
+    "pausa_antes_ms": 400
+   },
+   "cenario": "cozinha-antiga",
+   "acao": "fritar",
+   "epoca": "1950",
+   "camera": "acompanhar",
+   "planos": [
+    {
+     "em": "fogão",
+     "plano": "medio",
+     "foco": "fogao"
+    },
+    {
+     "em": "panela",
+     "plano": "close",
+     "foco": "avo"
+    },
+    {
+     "em": "óleo",
+     "plano": "detalhe",
+     "foco": "fogao"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "pegar",
+     "quem": "avo",
+     "em": "panela",
+     "obj": "tampa"
+    },
+    {
+     "tipo": "humor",
+     "quem": "avo",
+     "em": "óleo",
+     "humor": "susto"
+    }
+   ]
+  },
+  {
+   "papel": "avo-limpa",
+   "narracao": "Ficava crocante. Mas sobrava respingo, cheiro forte e óleo pra jogar fora.",
+   "voz": {
+    "emocao": "tristeza",
+    "enfase": [
+     "crocante",
+     "respingo"
+    ],
+    "pausa_antes_ms": 400
+   },
+   "cenario": "cozinha-antiga",
+   "acao": "limpar_fogao",
+   "epoca": "1950",
+   "camera": "afastar",
+   "planos": [
+    {
+     "em": "crocante",
+     "plano": "medio",
+     "foco": "avo"
+    },
+    {
+     "em": "respingo",
+     "plano": "close",
+     "foco": "bancada"
+    },
+    {
+     "em": "fora",
+     "plano": "medio",
+     "foco": "avo"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "pegar",
+     "quem": "avo",
+     "em": "respingo",
+     "obj": "pano"
+    },
+    {
+     "tipo": "soltar",
+     "quem": "avo",
+     "em": "fora",
+     "obj": "pano",
+     "onde": "bancada"
+    }
+   ]
+  },
+  {
+   "papel": "ideia",
+   "narracao": "Foi aí que o tal holandês, o Fred, pensou: e se o ar fritasse?",
+   "voz": {
+    "emocao": "ideia",
+    "enfase": [
+     "Fred",
+     "ar",
+     "fritasse"
+    ],
+    "pausa_antes_ms": 700
+   },
+   "cenario": "oficina",
+   "acao": "desenhar_ideia",
+   "epoca": "2005",
+   "camera": "aproximar",
+   "planos": [
+    {
+     "em": "Fred",
+     "plano": "medio",
+     "foco": "fred"
+    },
+    {
+     "em": "pensou",
+     "plano": "close",
+     "foco": "fred"
+    },
+    {
+     "em": "fritasse",
+     "plano": "detalhe",
+     "foco": "quadro"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "humor",
+     "quem": "fred",
+     "em": "pensou",
+     "humor": "pensando"
+    },
+    {
+     "tipo": "mexer",
+     "quem": "fred",
+     "em": "fritasse",
+     "alvo": "quadro",
+     "som": "plim"
+    }
+   ]
+  },
+  {
+   "papel": "prototipo",
+   "narracao": "A ideia era girar ar muito quente, bem rápido, em volta da comida.",
+   "voz": {
+    "emocao": "alegria",
+    "enfase": [
+     "quente",
+     "rápido"
+    ],
+    "pausa_antes_ms": 400
+   },
+   "cenario": "oficina",
+   "acao": "testar_prototipo",
+   "epoca": "2005",
+   "camera": "acompanhar",
+   "planos": [
+    {
+     "em": "girar",
+     "plano": "close",
+     "foco": "prototipo"
+    },
+    {
+     "em": "quente",
+     "plano": "detalhe",
+     "foco": "prototipo"
+    },
+    {
+     "em": "comida",
+     "plano": "medio",
+     "foco": "fred"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "mexer",
+     "quem": "fred",
+     "em": "girar",
+     "alvo": "prototipo",
+     "som": "botao"
+    }
+   ]
+  },
+  {
+   "papel": "vitrine",
+   "narracao": "Em dois mil e dez ela foi lançada: um forninho com ventilador potente.",
+   "voz": {
+    "emocao": "alegria",
+    "enfase": [
+     "lançada"
+    ],
+    "pausa_antes_ms": 450
+   },
+   "cenario": "cidade",
+   "acao": "olhar_vitrine",
+   "epoca": "2010",
+   "camera": "afastar",
+   "planos": [
+    {
+     "em": "lançada",
+     "plano": "aberto"
+    },
+    {
+     "em": "forninho",
+     "plano": "medio",
+     "foco": "vitrine"
+    },
+    {
+     "em": "potente",
+     "plano": "close",
+     "foco": "vitrine"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "humor",
+     "quem": "mulher",
+     "em": "lançada",
+     "humor": "feliz"
+    }
+   ]
+  },
+  {
+   "papel": "erro1",
+   "narracao": "Primeiro erro: lotar o cesto. Assim o ar não circula.",
+   "voz": {
+    "emocao": "drama",
+    "enfase": [
+     "Primeiro",
+     "lotar"
+    ],
+    "pausa_antes_ms": 600
+   },
+   "cenario": "cozinha-moderna",
+   "acao": "encher_demais",
+   "epoca": "ERRO 1 DE 3",
+   "camera": "aproximar",
+   "planos": [
+    {
+     "em": "Primeiro",
+     "plano": "medio",
+     "foco": "mulher"
+    },
+    {
+     "em": "lotar",
+     "plano": "close",
+     "foco": "cesto"
+    },
+    {
+     "em": "circula",
+     "plano": "detalhe",
+     "foco": "cesto"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "pegar",
+     "quem": "mulher",
+     "em": "lotar",
+     "obj": "cesto"
+    },
+    {
+     "tipo": "soltar",
+     "quem": "mulher",
+     "em": "circula",
+     "obj": "cesto",
+     "onde": "bancada"
+    }
+   ]
+  },
+  {
+   "papel": "erro2",
+   "narracao": "Segundo: batata molhada. Seque bem e use um fio de óleo.",
+   "voz": {
+    "emocao": "drama",
+    "enfase": [
+     "Segundo",
+     "molhada"
+    ],
+    "pausa_antes_ms": 500
+   },
+   "cenario": "cozinha-moderna",
+   "acao": "secar_batata",
+   "epoca": "ERRO 2 DE 3",
+   "camera": "acompanhar",
+   "planos": [
+    {
+     "em": "Segundo",
+     "plano": "medio",
+     "foco": "mulher"
+    },
+    {
+     "em": "molhada",
+     "plano": "close",
+     "foco": "bancada"
+    },
+    {
+     "em": "óleo",
+     "plano": "detalhe",
+     "foco": "mulher"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "pegar",
+     "quem": "mulher",
+     "em": "Seque",
+     "obj": "pano"
+    },
+    {
+     "tipo": "soltar",
+     "quem": "mulher",
+     "em": "óleo",
+     "obj": "pano",
+     "onde": "bancada"
+    }
+   ]
+  },
+  {
+   "papel": "erro3",
+   "narracao": "Terceiro: esquecer dela lá. Na metade do tempo, sacuda o cesto.",
+   "voz": {
+    "emocao": "drama",
+    "enfase": [
+     "Terceiro",
+     "sacuda"
+    ],
+    "pausa_antes_ms": 500
+   },
+   "cenario": "cozinha-moderna",
+   "acao": "sacudir_cesto",
+   "epoca": "ERRO 3 DE 3",
+   "camera": "aproximar",
+   "planos": [
+    {
+     "em": "Terceiro",
+     "plano": "medio",
+     "foco": "heroi"
+    },
+    {
+     "em": "metade",
+     "plano": "close",
+     "foco": "cesto"
+    },
+    {
+     "em": "sacuda",
+     "plano": "detalhe",
+     "foco": "cesto"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "pegar",
+     "quem": "heroi",
+     "em": "metade",
+     "obj": "cesto",
+     "som": "cesto"
+    }
+   ]
+  },
+  {
+   "papel": "familia",
+   "narracao": "Qual desses erros você cometia? Se quiser uma, deixei o link no perfil.",
+   "voz": {
+    "emocao": "alegria",
+    "enfase": [
+     "erros",
+     "perfil"
+    ],
+    "pausa_antes_ms": 600
+   },
+   "cenario": "cozinha-moderna",
+   "acao": "comemorar",
+   "epoca": "Hoje",
+   "camera": "afastar",
+   "planos": [
+    {
+     "em": "erros",
+     "plano": "medio",
+     "foco": "familia"
+    },
+    {
+     "em": "quiser",
+     "plano": "close",
+     "foco": "familia"
+    },
+    {
+     "em": "perfil",
+     "plano": "aberto"
+    }
+   ],
+   "acoes": [
+    {
+     "tipo": "humor",
+     "quem": "familia",
+     "em": "erros",
+     "humor": "feliz"
+    },
+    {
+     "tipo": "pegar",
+     "quem": "mulher",
+     "em": "quiser",
+     "obj": "batata",
+     "som": "mordida"
+    }
+   ]
+  }
+ ],
+ "hashtags": [
+  "#historinha",
+  "#animacao",
+  "#airfryer",
+  "#dicasdecozinha",
+  "#curiosidades",
+  "#cozinha"
+ ]
+}

@@ -1,0 +1,10 @@
+node_modules/
+saida/
+fotos/
+__pycache__/
+*.pyc
+public/*.wav
+public/*.mp3
+produtos/*/narracao*.mp3
+produtos/*/capa.png
+.narracao.hash

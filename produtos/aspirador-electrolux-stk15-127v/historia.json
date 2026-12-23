@@ -1,0 +1,302 @@
+{
+  "ajudante": "aspirador",
+  "causa": "vassoura",
+  "cenario": "sala",
+  "cenas": [
+    {
+      "papel": "gancho",
+      "narracao": "Eu só queria varrer a sala. Só isso!",
+      "voz": {
+        "emocao": "alegria",
+        "enfase": [
+          "sala"
+        ],
+        "pausa_antes_ms": 0
+      },
+      "planos": [
+        {
+          "em": "varrer",
+          "plano": "aberto",
+          "foco": "heroi"
+        }
+      ],
+      "acoes": [
+        {
+          "tipo": "pegar",
+          "quem": "heroi",
+          "em": "varrer",
+          "obj": "vassoura",
+          "som": "vassoura"
+        }
+      ]
+    },
+    {
+      "papel": "causa",
+      "narracao": "Mas cada vassourada levantava uma nuvem, e os monstrinhos de poeira nasceram da nuvem e fizeram a festa no meu sofá!",
+      "voz": {
+        "emocao": "susto",
+        "enfase": [
+          "nuvem",
+          "festa"
+        ],
+        "pausa_antes_ms": 300
+      },
+      "planos": [
+        {
+          "em": "vassourada",
+          "plano": "medio",
+          "foco": "heroi"
+        },
+        {
+          "em": "nasceram",
+          "plano": "close",
+          "foco": "monstrinhos"
+        },
+        {
+          "em": "festa",
+          "plano": "aberto"
+        }
+      ],
+      "acoes": [
+        {
+          "tipo": "humor",
+          "quem": "heroi",
+          "em": "nuvem",
+          "humor": "susto"
+        }
+      ]
+    },
+    {
+      "papel": "zombaria",
+      "narracao": "Eles riam de mim enquanto eu espirrava sem parar. Um deles ainda fez cócegas no meu nariz!",
+      "voz": {
+        "emocao": "zombaria-dos-monstros",
+        "enfase": [
+          "riam",
+          "espirrava"
+        ],
+        "pausa_antes_ms": 350
+      },
+      "planos": [
+        {
+          "em": "riam",
+          "plano": "medio",
+          "foco": "monstrinhos"
+        },
+        {
+          "em": "espirrava",
+          "plano": "close",
+          "foco": "heroi"
+        },
+        {
+          "em": "cócegas",
+          "plano": "close",
+          "foco": "heroi"
+        }
+      ],
+      "acoes": [
+        {
+          "tipo": "humor",
+          "quem": "heroi",
+          "em": "espirrava",
+          "humor": "susto",
+          "som": "espirro"
+        }
+      ]
+    },
+    {
+      "papel": "falha",
+      "narracao": "Varri mais forte, do jeito que todo mundo faz. Só espalhei a poeira: a nuvem dobrou e eu espirrei de novo!",
+      "voz": {
+        "emocao": "tristeza",
+        "enfase": [
+          "dobrou"
+        ],
+        "pausa_antes_ms": 400
+      },
+      "planos": [
+        {
+          "em": "forte",
+          "plano": "medio",
+          "foco": "heroi"
+        },
+        {
+          "em": "dobrou",
+          "plano": "medio",
+          "foco": "heroi"
+        },
+        {
+          "em": "espirrei",
+          "plano": "aberto"
+        }
+      ],
+      "acoes": [
+        {
+          "tipo": "pegar",
+          "quem": "heroi",
+          "em": "Varri",
+          "obj": "vassoura",
+          "som": "vassoura"
+        },
+        {
+          "tipo": "humor",
+          "quem": "heroi",
+          "em": "espirrei",
+          "humor": "susto",
+          "som": "espirro"
+        }
+      ]
+    },
+    {
+      "papel": "ajudante",
+      "narracao": "Então chamei um ajudante comprido, que suga tudo. Ele não levanta nuvem, não espalha nada e alcança até embaixo do sofá.",
+      "voz": {
+        "emocao": "ideia",
+        "enfase": [
+          "ajudante"
+        ],
+        "pausa_antes_ms": 650
+      },
+      "planos": [
+        {
+          "em": "chamei",
+          "plano": "aberto"
+        },
+        {
+          "em": "suga",
+          "plano": "medio",
+          "foco": "bancada"
+        },
+        {
+          "em": "sofá",
+          "plano": "close",
+          "foco": "sofa"
+        }
+      ],
+      "acoes": [
+        {
+          "tipo": "pegar",
+          "quem": "heroi",
+          "em": "chamei",
+          "obj": "aspirador",
+          "som": "succao"
+        }
+      ]
+    },
+    {
+      "papel": "prova",
+      "narracao": "Olha o teste: com a vassoura, poeira pra todo lado. Com o ajudante, monstrinho por monstrinho sumindo, e o chão limpinho. Os monstrinhos fugiram correndo!",
+      "voz": {
+        "emocao": "alegria",
+        "enfase": [
+          "limpinho",
+          "fugiram"
+        ],
+        "pausa_antes_ms": 350
+      },
+      "planos": [
+        {
+          "em": "teste",
+          "plano": "medio",
+          "foco": "heroi"
+        },
+        {
+          "em": "ajudante",
+          "plano": "aberto",
+          "foco": "monstrinhos"
+        },
+        {
+          "em": "fugiram",
+          "plano": "aberto"
+        }
+      ],
+      "acoes": [
+        {
+          "tipo": "humor",
+          "quem": "heroi",
+          "em": "limpinho",
+          "humor": "feliz"
+        }
+      ]
+    },
+    {
+      "papel": "virada",
+      "narracao": "A sala ficou limpa, o ar levinho, e o último monstrinho acenou tchau da janela, sem festa nenhuma.",
+      "voz": {
+        "emocao": "alivio",
+        "enfase": [
+          "limpa",
+          "levinho"
+        ],
+        "pausa_antes_ms": 500
+      },
+      "planos": [
+        {
+          "em": "limpa",
+          "plano": "aberto"
+        },
+        {
+          "em": "acenou",
+          "plano": "close",
+          "foco": "janela"
+        }
+      ],
+      "acoes": [
+        {
+          "tipo": "humor",
+          "quem": "heroi",
+          "em": "limpa",
+          "humor": "feliz"
+        }
+      ]
+    },
+    {
+      "papel": "fecho",
+      "narracao": "Da próxima vez, eu já sei quem chamar. A sala dormiu em paz. O nome do ajudante está na descrição.",
+      "voz": {
+        "emocao": "alivio",
+        "enfase": [
+          "paz",
+          "descrição"
+        ],
+        "pausa_antes_ms": 550
+      },
+      "planos": [
+        {
+          "em": "próxima",
+          "plano": "medio",
+          "foco": "heroi"
+        },
+        {
+          "em": "nome",
+          "plano": "close",
+          "foco": "heroi"
+        }
+      ],
+      "acoes": [
+        {
+          "tipo": "humor",
+          "quem": "heroi",
+          "em": "paz",
+          "humor": "feliz"
+        }
+      ]
+    }
+  ],
+  "hashtags": [
+    "#historinha",
+    "#animacao",
+    "#achadinhos",
+    "#limpeza",
+    "#casa",
+    "#aspirador"
+  ],
+  "problema": "espirrar",
+  "produto": {
+    "aviso": "Atenção: este modelo é 127V. Confira a voltagem da sua casa antes de comprar.",
+    "link": "TROQUE-PELO-SEU-LINK",
+    "nome": "Aspirador de Pó Vertical 2 em 1 Electrolux STK15, 127V, 1,6L, com fio, portátil de mão, cabo de 6m, filtro HEPA"
+  },
+  "titulo": "Eu só queria varrer a sala",
+  "vilao": "poeira"
+}

@@ -1,0 +1,200 @@
+{
+  "ajudante": "airfryer",
+  "causa": "frigideira",
+  "cenario": "cozinha",
+  "cenas": [
+    {
+      "papel": "gancho",
+      "narracao": "Eu só queria fritar umas batatinhas. Só isso!",
+      "voz": {
+        "emocao": "alegria",
+        "enfase": [
+          "batatinhas"
+        ],
+        "pausa_antes_ms": 0
+      },
+      "acoes": [
+        {
+          "tipo": "pegar",
+          "quem": "heroi",
+          "em": "fritar",
+          "obj": "frigideira",
+          "som": "oleo"
+        }
+      ]
+    },
+    {
+      "papel": "causa",
+      "narracao": "Mas a frigideira espirrou óleo pra todo lado, e os monstrinhos de gordura nasceram da fritura e fizeram a festa na minha cozinha!",
+      "voz": {
+        "emocao": "susto",
+        "enfase": [
+          "espirrou",
+          "festa"
+        ],
+        "pausa_antes_ms": 300
+      },
+      "acoes": [
+        {
+          "tipo": "humor",
+          "quem": "heroi",
+          "em": "espirrou",
+          "humor": "susto"
+        }
+      ]
+    },
+    {
+      "papel": "zombaria",
+      "narracao": "Eles riam de mim enquanto eu escorregava feio no óleo do chão. Um deles ainda apontou e riu mais alto!",
+      "voz": {
+        "emocao": "zombaria-dos-monstros",
+        "enfase": [
+          "riam",
+          "escorregava"
+        ],
+        "pausa_antes_ms": 350
+      },
+      "acoes": [
+        {
+          "tipo": "humor",
+          "quem": "heroi",
+          "em": "escorregava",
+          "humor": "susto"
+        }
+      ]
+    },
+    {
+      "papel": "falha",
+      "narracao": "Peguei um pano pra limpar, do jeito que todo mundo faz. Só espalhei o óleo: a poça dobrou de tamanho e eu escorreguei de novo!",
+      "voz": {
+        "emocao": "tristeza",
+        "enfase": [
+          "dobrou"
+        ],
+        "pausa_antes_ms": 400
+      },
+      "acoes": [
+        {
+          "tipo": "pegar",
+          "quem": "heroi",
+          "em": "pano",
+          "obj": "pano",
+          "som": "pano"
+        },
+        {
+          "tipo": "soltar",
+          "quem": "heroi",
+          "em": "dobrou",
+          "obj": "pano",
+          "onde": "chao"
+        }
+      ]
+    },
+    {
+      "papel": "ajudante",
+      "narracao": "Então chamei um ajudante quietinho, de gaveta. Ele não espirra, não faz bagunça e nem precisa de óleo pra trabalhar.",
+      "voz": {
+        "emocao": "ideia",
+        "enfase": [
+          "ajudante",
+          "quietinho"
+        ],
+        "pausa_antes_ms": 650
+      },
+      "acoes": [
+        {
+          "tipo": "mexer",
+          "quem": "heroi",
+          "em": "gaveta",
+          "alvo": "gaveta",
+          "som": "gaveta"
+        },
+        {
+          "tipo": "mexer",
+          "quem": "heroi",
+          "em": "trabalhar",
+          "alvo": "botao",
+          "som": "botao"
+        }
+      ]
+    },
+    {
+      "papel": "prova",
+      "narracao": "Olha o teste: na frigideira, óleo pra todo lado. No ajudante, batatinhas douradas, crocantes e zero óleo espirrado. Os monstrinhos fugiram correndo!",
+      "voz": {
+        "emocao": "alegria",
+        "enfase": [
+          "douradas",
+          "crocantes",
+          "zero"
+        ],
+        "pausa_antes_ms": 350
+      },
+      "acoes": [
+        {
+          "tipo": "humor",
+          "quem": "heroi",
+          "em": "douradas",
+          "humor": "feliz"
+        }
+      ]
+    },
+    {
+      "papel": "virada",
+      "narracao": "A cozinha ficou limpa, o chão sequinho, e o último monstrinho acenou tchau da janela, sem festa nenhuma.",
+      "voz": {
+        "emocao": "alivio",
+        "enfase": [
+          "limpa",
+          "sequinho"
+        ],
+        "pausa_antes_ms": 500
+      },
+      "acoes": [
+        {
+          "tipo": "humor",
+          "quem": "heroi",
+          "em": "limpa",
+          "humor": "feliz"
+        }
+      ]
+    },
+    {
+      "papel": "fecho",
+      "narracao": "Da próxima vez, eu já sei quem chamar. A cozinha dormiu em paz. O nome do ajudante está na descrição.",
+      "voz": {
+        "emocao": "alivio",
+        "enfase": [
+          "paz",
+          "descrição"
+        ],
+        "pausa_antes_ms": 550
+      },
+      "acoes": [
+        {
+          "tipo": "humor",
+          "quem": "heroi",
+          "em": "paz",
+          "humor": "feliz"
+        }
+      ]
+    }
+  ],
+  "hashtags": [
+    "#historinha",
+    "#animacao",
+    "#achadinhos",
+    "#cozinha",
+    "#receitasfaceis",
+    "#airfryer"
+  ],
+  "problema": "escorregar",
+  "produto": {
+    "aviso": "Atenção: este modelo é 127V. Confira a voltagem da sua casa antes de comprar.",
+    "link": "TROQUE-PELO-SEU-LINK",
+    "nome": "Haier Fritadeira Air Fryer 7L com controle digital, 1800W, preta, 127V"
+  },
+  "titulo": "Eu só queria fritar umas batatinhas",
+  "vilao": "gordura",
+  "molde": "A-absurdo-que-funciona-1min"
+}
