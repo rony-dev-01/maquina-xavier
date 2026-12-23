@@ -1,0 +1,41 @@
+name: Render inventor (produto 3)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar ffmpeg e dependencias
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip edge-tts pillow numpy
+          npm ci
+          npx remotion browser ensure
+      - name: Gerar fotos do inventor (produto 3)
+        env:
+          REMOTION_GL: swiftshader
+        run: python motor/preparar.py 3 --fotos
+      - name: Gerar video do inventor (produto 3)
+        env:
+          REMOTION_GL: swiftshader
+        run: python motor/preparar.py 3 --video
+      - name: Salvar fotos e video para baixar
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: inventor-produto-3
+          path: |
+            fotos/
+            saida/
+          if-no-files-found: warn
