@@ -35,7 +35,7 @@ def duracao_audio(caminho: Path) -> float:
     return float(saida)
 
 
-# --- Direcao de voz (correcao dele, 2026-12-23) -------------------
+# --- Direcao de voz (correcao do Ronilson, 2026-12-23) -------------------
 # A narracao estava em tom de deboche, feia, sem alegria/tristeza/drama,
 # porque era UM texto corrido sem direcao. Agora cada cena tem direcao
 # no historia.json: cenas[].voz = {emocao, enfase[], pausa_antes_ms}.
@@ -44,7 +44,7 @@ def duracao_audio(caminho: Path) -> float:
 # (medido na historia inteira, nao numa frase solta).
 # Limite honesto: edge-tts (gratis) so tem rate/pitch/volume, nao emocao
 # de verdade; a direcao abaixo e o maximo que ele entrega. Voz com emocao
-# real e o Voicebox/Qwen local, quando o dono do projeto informar GPU/RAM.
+# real e o Voicebox/Qwen local, quando o Ronilson informar GPU/RAM.
 # Tabela calibrada medindo de verdade (2026-12-23): cena unica a -5% da
 # 3,04 palavras/s, mas a historia inteira com reticencias de enfase e
 # pausas de frase cai para ~2,4. Por isso a base e rapida no papel e a
@@ -127,7 +127,7 @@ def _gerar_cena_edge(texto, rate, pitch, volume, destino: Path):
     import os
     import edge_tts
     # Ambiente com proxy proprio (aqui): respeita https_proxy/SSL_CERT_FILE
-    # se existirem. No PC dele nao existem e nada muda.
+    # se existirem. No PC do Ronilson nao existem e nada muda.
     proxy = os.environ.get("https_proxy") or os.environ.get("HTTPS_PROXY")
     cafile = os.environ.get("SSL_CERT_FILE")
     if cafile and Path(cafile).exists():
@@ -399,7 +399,7 @@ def legendas_palavra_a_palavra(cenas, limites, voz: Path, dur: float):
 def energia_da_voz(voz: Path, dur: float):
     """Energia real da voz por quadro (30fps), 0..1, suavizada.
     Manda na boca, na cabeca e no gesto do personagem: rosto e corpo
-    reagem ao audio de verdade (pedido dele 23/12/2026)."""
+    reagem ao audio de verdade (pedido do Ronilson 23/12/2026)."""
     import struct, tempfile, wave
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
         wav = tmp.name
@@ -492,7 +492,7 @@ def rodar(cmd):
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    modo = "video" if "--video" in sys.argv else "fotos" if "--fotos" in sys.argv else "preparar"
+    modo = "bloco" if any(a.startswith("--bloco=") for a in sys.argv) else "video" if "--video" in sys.argv else "fotos" if "--fotos" in sys.argv else "preparar"
     pasta = escolher_produto(int(args[0]) if args else None)
     historia, props, props_path = preparar(pasta)
     rel_props = props_path.relative_to(BASE).as_posix()
@@ -514,8 +514,33 @@ def main():
             rodar(["npx", "remotion", "still", "src/index.ts", "HistoriaProduto",
                    f"fotos/{pasta.name}-{i + 1}.png", f"--frame={meio}",
                    f"--props={rel_props}", "--scale=0.5", f"--gl={__import__('os').environ.get('REMOTION_GL','angle')}",
+                   "--timeout=180000",
                    "--chromium-flags={\"enable-unsafe-swiftshader\":true}"])
         print(f"\nFotos na pasta fotos/ ({pasta.name}-1 a {len(props['limites']) - 1}). Me manda todas.")
+
+    elif modo == "bloco":
+        # LABS: render por bloco/cena em arquivo separado, em paralelo,
+        # refazer so o bloco que mudou e juntar no final.
+        # --bloco=N (1..total) ou --bloco=N-M (cenas N ate M)
+        esp = next(a.split("=")[1] for a in sys.argv if a.startswith("--bloco="))
+        ini, fim = (int(x) for x in esp.split("-")) if "-" in esp else (int(esp), int(esp))
+        total = len(props["limites"]) - 1
+        ini, fim = max(1, ini), min(total, fim)
+        f0 = int(props["limites"][ini - 1] * FPS)
+        f1 = int(props["limites"][fim] * FPS) - 1
+        if fim == total:
+            f1 = props["totalFrames"] - 1
+        saida = BASE / "saida" / "blocos"
+        saida.mkdir(parents=True, exist_ok=True)
+        nome = f"bloco-{ini:02d}-{fim:02d}.mp4"
+        rodar(["npx", "remotion", "render", "src/index.ts", "HistoriaProduto",
+               f"saida/blocos/{nome}", "--codec", "h264", "--crf", "16",
+               f"--frames={f0}-{f1}",
+               f"--props={rel_props}", f"--gl={__import__('os').environ.get('REMOTION_GL','angle')}",
+               "--timeout=180000",
+               "--chromium-flags={\"enable-unsafe-swiftshader\":true}",
+               f"--concurrency={__import__('os').environ.get('REMOTION_CONCURRENCY','4' if __import__('os').environ.get('CI') else '2')}"])
+        print(f"\nBloco pronto: saida/blocos/{nome} (cenas {ini}-{fim}, quadros {f0}-{f1})")
     elif modo == "video":
         # LABS: prova antes de renderizar — checklist automatica completa
         # (camera, quadros, boneco, legenda, LABS, audio, regras da casa).

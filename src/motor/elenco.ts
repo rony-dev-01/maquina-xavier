@@ -1,4 +1,4 @@
-// Elenco generico: heroi dele + monstrinhos do vilao, encenacao por papel de cena.
+// Elenco generico: heroi do Ronilson + monstrinhos do vilao, encenacao por papel de cena.
 // Cena 1 ELE faz a causa acontecer; 2 o problema pega ele; 3 chama o ajudante;
 // 4 ajudante resolve e monstrinhos fogem; 5 paz e aponta para a descricao.
 import { Pen, bodyFront, Outfit, FrontOpts, fxNote } from "../videos/gordura/toon";
@@ -118,7 +118,7 @@ const heroAt = (p: MotorProps, cena: number, t: number): { x: number; y: number;
         // SINAL INVERTIDO de proposito: o cartao do heroi e virado para a
         // camera (yaw ~180 graus), entao o desenho espelha na tela. Sem
         // inverter, o braco andava para um lado e o pano para o outro
-        // (feedback dele). Com -esfrega, mao e pano andam juntos.
+        // (feedback do Ronilson). Com -esfrega, mao e pano andam juntos.
         return { x: -0.12, y: 0, z: 0.55, scale: 1.14,
           fo: desce < 0.6
             ? { mode: "stand", expr: "nervous", tilt: 5 * desce, scrub: -esfrega * desce, look: 1, blink }
@@ -170,7 +170,7 @@ const JANELA: Record<string, { x: number; y: number }> = {
   cozinha: { x: 0.55, y: 2.3 }, sala: { x: 1.35, y: 2.3 }, quarto: { x: 0.9, y: 2.35 },
 };
 
-/** EFEITO e desenho, nao letra no ar (veto dele 22/12/2026):
+/** EFEITO e desenho, nao letra no ar (veto do Ronilson 22/12/2026):
  *  respingo, impacto, lagrima de rir e brilho sao formas desenhadas.
  *  Nada de onomatopeia/placa flutuante; legenda embaixo continua. */
 const efeitoRespingo = (pen: Pen) => { // gotas de oleo voando em arco
@@ -319,7 +319,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
     out.fx.push({ key, cw: 400, ch: 400, draw, x, y, z, w, h, rot });
   // placa da epoca: objeto de madeira no chao, INTEIRA dentro do quadro
   const epoca = p.config.cenas[cena - 1]?.epoca;
-  if (epoca && !epoca.includes("ERRO") && epoca !== "Hoje") fx(`epoca|${epoca}`, placaEpoca(epoca), 0.05, 0.42, 0.44, 0.32, 0.1) // x=0,6: placa inteira no quadro (0,95 cortava, conferidor 23/12); // placa na frente a esquerda, nunca atras de personagem/panela
+  if (epoca && !epoca.includes("ERRO") && epoca !== "Hoje") fx(`epoca|${epoca}`, placaEpoca(epoca), 0.92, 0.5, 0.68, 0.48, 0.1) // auditoria fotos 23/12: maior e no canto livre, nao nos pes/vestido // x=0,6: placa inteira no quadro (0,95 cortava, conferidor 23/12); // placa na frente a esquerda, nunca atras de personagem/panela
   const martelo = (pen: Pen) => { pen.line([[200, 210], [200, 370]], "#8a5a34", 30);
     pen.poly([[118, 128], [282, 128], [282, 212], [118, 212]], "#7d848c", 10); };
   const leque = (pen: Pen) => { for (let i = -2; i <= 2; i++)
@@ -456,7 +456,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
       if (lotado) for (let i = 0; i < 4; i++) // batatas transbordando do cesto
         fx(`batata-lotada|${i}`, batataDraw(false), 0.38 + i * 0.17, 1.62 + (i % 2) * 0.1, 0.2, 0.28, 1.2, i * 0.8);
       fx(lotado ? "simbolo-x" : "simbolo-ok", simbolo(!lotado), 0.98, 2.3, 0.44, 0.44, 0.9);
-      fx("contador-erro1", placaTexto(["ERRO 1 DE 3"]), -0.66, 2.45, 0.54, 0.34, 1.6); // longe da janela (correcao 23/12) // contador dentro da cena, inteiro
+      fx("contador-erro1", placaTexto(["ERRO 1 DE 3"]), -0.52, 2.42, 0.8, 0.5, 1.6); // longe da janela (correcao 23/12) // contador dentro da cena, inteiro
       break;
     }
     case 10: { // erro 2: maos secam as batatas no pano sobre a bancada; depois fio de oleo
@@ -477,7 +477,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
           0.3, 1.32, 0.36, 0.56, 0.85);
         fx("batata-seca", batataDraw(false, true), 0.12, 1.14, 0.28, 0.36, 0.9, 0.3);
       }
-      fx("contador-erro2", placaTexto(["ERRO 2 DE 3"]), -0.66, 2.45, 0.54, 0.34, 1.6); // longe da janela (correcao 23/12)
+      fx("contador-erro2", placaTexto(["ERRO 2 DE 3"]), -0.52, 2.42, 0.8, 0.5, 1.6); // longe da janela (correcao 23/12)
       blob(-0.5);
       break;
     }
@@ -493,7 +493,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
           pen.poly([[60, 140], [340, 140], [332, 190], [68, 190]], "#23242c", 8);
           pen.line([[60, 165], [18, 150]], "#d93a2b", 26); pen.line([[340, 165], [382, 150]], "#d93a2b", 26); },
         cesto.x, cesto.y, 0.8, 0.64, 0.02, sacode * 0.08); // cesto NA FRENTE do torso, nas maos
-      fx("contador-erro3", placaTexto(["ERRO 3 DE 3"]), -0.66, 2.45, 0.54, 0.34, 1.6); // longe da janela (correcao 23/12)
+      fx("contador-erro3", placaTexto(["ERRO 3 DE 3"]), -0.52, 2.42, 0.8, 0.5, 1.6); // longe da janela (correcao 23/12)
       for (let i = 0; i < 5; i++) { const ph = ((t * 1.6 + i * 0.23) % 1 + 1) % 1;
         const alt = 4 * ph * (1 - ph); // gravidade: sobe rapido, cai acelerando
         fx(`batata-salta|${i}`, batataDraw(false, true), cesto.x - 0.24 + i * 0.12, cesto.y + 0.34 + alt * 0.34, 0.22, 0.28, 0.48, i * 0.7 + ph * 2.2); }
@@ -538,7 +538,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
         g.fillStyle = "#23242c"; g.textAlign = "center";
         g.font = "900 52px Arial"; g.fillText("#publi", 200, 298);
         g.font = "700 38px Arial"; g.fillText("link no perfil", 200, 346);
-      }, 0.8, 0.24, 0.32, 0.3, 0.3); // inteiro COM MARGEM da borda (0,92 encostava na esquerda, 23/12)
+      }, 0.78, 0.3, 0.46, 0.42, 0.3); // auditoria fotos 23/12: legivel no celular, inteiro COM MARGEM da borda (0,92 encostava na esquerda, 23/12)
       break;
     }
   }
