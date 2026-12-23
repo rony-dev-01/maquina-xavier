@@ -531,7 +531,7 @@ export class Mundo {
         lenha.position.set(1.5, 0.09 + Math.floor(i / 2) * 0.15, 0.8 + (i % 2) * 0.18); g.add(lenha); }
     }
     // cozinha antiga 1950: parede, fogao com panela de oleo, bancada, armario
-    { const g = mk("cozinha-antiga", "#f7e8c4", "#b89d73"); rodape(g); frente(g, "planta"); janela(g, 0.95, 2.5, 1.05, 1.0); prateleira(g, -1.35, 2.55, 1.1); relogio(g, -2.15, 3.05); luminariaSet(g, 0.15); for (let i = 0; i < 8; i++) caixa(g, -2.2 + i * 0.42, 1.55, 2.26, -1.84 + i * 0.42, 1.95, 2.3, i % 2 ? "#bfe3f5" : "#f3fbf3");
+    { const g = mk("cozinha-antiga", "#f7e8c4", "#b89d73"); rodape(g); frente(g, "planta"); janela(g, 0.95, 2.5, 1.05, 1.0); prateleira(g, -1.35, 2.55, 1.1); relogio(g, -2.15, 3.05); luminariaSet(g, 0.15); caixa(g, -2.25, 1.5, 2.27, 1.15, 1.98, 2.3, "#d8e6da"); for (let i = 0; i < 8; i++) caixa(g, -2.2 + i * 0.42, 1.55, 2.25, -1.8 + i * 0.42, 1.93, 2.28, i % 2 ? "#a8c8b8" : "#cfe0d2"); caixa(g, -2.25, 1.96, 2.24, 1.15, 2.02, 2.3, "#8a5a34");
       caixa(g, -2.2, 0, 1.5, 1.1, 0.9, 2.28, "#a8724a"); caixa(g, -2.3, 0.9, 1.44, 1.2, 0.98, 2.32, "#d9c9a8");
       caixa(g, -1.35, 0.98, 1.55, -0.35, 1.06, 2.22, "#3a3d47"); // fogao (topo onde ela esfrega)
       caixa(g, -1.35, 1.06, 2.12, -0.35, 1.7, 2.24, "#5a5e6e");
@@ -543,16 +543,30 @@ export class Mundo {
       caixa(g, -0.9, 0.005, -0.2, 0.9, 0.025, 0.7, "#c94f4f");
     }
     // cozinha moderna: bancada, armarios, geladeira, mesa da familia na frente
-    { const g = mk("cozinha-moderna", "#e9deb0", "#d9c9a8"); rodape(g); frente(g, "cadeira"); janela(g, -0.15, 2.62, 1.25, 1.0); prateleira(g, 1.85, 2.75, 0.95); relogio(g, -2.05, 3.1); luminariaSet(g, 0.35);
-      for (let i = 0; i < 9; i++) caixa(g, -2.4 + i * 0.45, 1.5, 2.26, -2.02 + i * 0.45, 1.92, 2.3, i % 2 ? "#bfe3f5" : "#f3fbf3"); // azulejos
+    { const g = mk("cozinha-moderna", "#e9deb0", "#d9c9a8"); rodape(g); frente(g, "cadeira"); janela(g, -0.15, 2.62, 1.25, 1.0); prateleira(g, 1.85, 2.75, 0.95); relogio(g, -2.05, 3.1); luminariaSet(g, 0.72); // luminaria no vao livre, nunca sobre a janela
+      // azulejos como faixa CONTINUA de cozinha (fundo + rejunte + acabamento):
+      // retangulos brancos soltos atras da cabeca = erro corrigido 23/12
+      caixa(g, -2.45, 1.44, 2.27, 1.65, 1.98, 2.3, "#7d9c8a");
+      for (let i = 0; i < 9; i++) caixa(g, -2.4 + i * 0.45, 1.49, 2.25, -1.97 + i * 0.45, 1.93, 2.28, i % 2 ? "#8fb8a4" : "#a9c8b4");
+      caixa(g, -2.45, 1.96, 2.24, 1.65, 2.02, 2.3, "#8a5a34");
       for (const cx of [-0.78, 0, 0.78]) { caixa(g, cx - 0.3, 0.44, 1.12, cx + 0.3, 1.18, 1.2, "#8a5a34"); caixa(g, cx - 0.24, 0.56, 1.1, cx + 0.24, 1.08, 1.14, "#af7f4d"); caixa(g, cx - 0.32, 0.4, 0.78, cx + 0.32, 0.46, 1.18, "#a8724a"); } // cadeiras
       for (let i = 0; i < 5; i++) { const fruta = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), mat(["#e5383b", "#f07818", "#ffd23f", "#7ac74f", "#e5383b"][i])); fruta.position.set(-1.75 + i * 0.14, 1.06, 1.72); g.add(fruta); }
       caixa(g, -2.4, 0, 1.45, 1.6, 0.88, 2.28, "#a8724a") // LABS: fundo sem a cor do protagonista; caixa(g, -2.5, 0.88, 1.38, 1.7, 0.97, 2.32, "#e8e2d4");
-      caixa(g, -2.4, 2.3, 1.9, -1.15, 3.15, 2.3, "#b9834f"); caixa(g, 0.95, 2.3, 1.9, 1.6, 3.15, 2.3, "#b9834f");
+      for (const [ax0, ax1] of [[-2.15, -1.0], [0.9, 1.55]] as const) { // armarios com portas
+        caixa(g, ax0, 2.3, 1.9, ax1, 3.15, 2.3, "#a8724a");
+        const meio = (ax0 + ax1) / 2;
+        caixa(g, ax0 + 0.05, 2.38, 1.86, meio - 0.03, 3.07, 1.9, "#c99a63");
+        caixa(g, meio + 0.03, 2.38, 1.86, ax1 - 0.05, 3.07, 1.9, "#c99a63");
+        caixa(g, meio - 0.09, 2.62, 1.82, meio - 0.05, 2.82, 1.86, "#5a3a20"); // puxadores
+        caixa(g, meio + 0.05, 2.62, 1.82, meio + 0.09, 2.82, 1.86, "#5a3a20");
+      }
       caixa(g, 1.95, 0, 1.4, 2.8, 2.25, 2.3, "#cfd8dc");
       caixa(g, -1.1, 0.005, -0.25, 1.1, 0.025, 0.75, "#e86a3c");
-      caixa(g, -1.05, 0.46, 0.32, 0.85, 0.55, 0.95, "#a8724a"); // mesa da familia
-      caixa(g, -1.05, 0.55, 0.32, 0.85, 0.6, 0.95, "#fff7e6"); // toalha
+      caixa(g, -0.92, 0.42, 0.34, 0.78, 0.5, 0.95, "#a8724a"); // mesa da familia (baixa: torso inteiro acima)
+      caixa(g, -0.95, 0.5, 0.32, 0.81, 0.54, 0.97, "#fff7e6"); // toalha no tampo
+      caixa(g, -0.95, 0.3, 0.32, 0.81, 0.5, 0.38, "#f3e4c8"); // toalha caindo na frente, curta: pes aparecem embaixo
+      for (let i = 0; i < 6; i++) caixa(g, -0.82 + i * 0.3, 0.3, 0.31, -0.76 + i * 0.3, 0.5, 0.37, "#e8b04b"); // listras da toalha
+      caixa(g, -0.95, 0.3, 0.31, 0.81, 0.35, 0.37, "#e86a3c"); // barra da toalha
       for (const [x, z] of [[-0.95, 0.4], [0.68, 0.4], [-0.95, 0.8], [0.68, 0.8]] as const)
         caixa(g, x, 0, z, x + 0.07, 0.46, z + 0.07, "#8a5a34");
     }

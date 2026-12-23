@@ -29,7 +29,7 @@ for (const pasta of readdirSync(join(raiz, "produtos")).sort()) {
     for (const pl of st.places) {
       if (!pl.ator3d) continue;
       const pose = pl.ator3d.pose;
-      const ombroY = motor.RIG.ombroY + (pose.mode === "sit" ? -0.42 : pose.mode === "fall" ? -0.3 : 0);
+      const ombroY = motor.RIG.ombroY + (pose.mode === "fall" ? -0.3 : 0); // coord. do corpo: sentado o corpo ja desce no rig (23/12)
       for (const [lado, alvo] of [[-1, pose.gripR], [1, pose.gripL]]) {
         if (!alvo) continue;
         maos++;
@@ -41,7 +41,7 @@ for (const pasta of readdirSync(join(raiz, "produtos")).sort()) {
         const a = ang(v1, v2); menorAng = Math.min(menorAng, a); maiorAng = Math.max(maiorAng, a);
         const cruza = lado < 0 ? ik.mao.x > 0.1 : ik.mao.x < -0.1;
         const cotoveloDentro = lado * ik.cotovelo.x < -0.02; // cotovelo nunca atravessa o meio do corpo
-        if (cruza || cotoveloDentro || dist > 0.02 || a < 15 || a > 175) {
+        if (cruza || cotoveloDentro || dist > 0.02 || a < 30 || a > 172) { // guia anatomia: interno 30-172
           if (falhas < 8) console.log(`FALHA ${pasta} quadro ${f} cena ${cena} ${pl.ator3d.quem} lado ${lado}: mao x=${ik.mao.x.toFixed(2)} cotovelo x=${ik.cotovelo.x.toFixed(2)} ang=${a.toFixed(0)} dist=${dist.toFixed(3)}`);
           falhas++;
         }

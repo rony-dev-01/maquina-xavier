@@ -22,14 +22,22 @@ export type Pose3D = {
   tilt?: number; headTilt?: number; look?: number;
   gripL?: MaoAlvo; gripR?: MaoAlvo; wave?: number; point?: number; hold?: number; scrub?: number;
   fala?: number; // energia da voz 0..1: boca abre, cabeca e corpo reagem
+  assento?: number; // altura do assento (raiz levantada): pe continua no chao
   olhoLook?: number; // LABS: olho ja no alvo; look = cabeca, 5 quadros atras
   exprBounce?: number; // LABS: escala da cabeca na troca de expressao (passa 8-14%)
   gestoFator?: number; // LABS: recuo do gesto livre (negativo = prepara recuando)
 };
 
 // medidas do rig (metros, ator ~1,78m como o cartao 2D antigo de 1,8m)
+// ANATOMIA MEDIDA NAS REFERENCIAS (23/12/2026, correcao dele:
+// "bracos todos errados/feios, nao estudamos direito onde ficam"):
+// ombro na lateral do tronco logo abaixo da cabeca (fora do tronco,
+// com bola de ombro ligando), braco FINO (manga grossa 0,052 lia como
+// salsicha dura), cotovelo sempre um pouco dobrado para fora/baixo,
+// mao livre pendurada ao lado do corpo na altura do quadril/mesa,
+// nunca braco reto horizontal cruzando o vizinho.
 export const RIG = {
-  ombroX: 0.21, ombroY: 1.12, braco1: 0.3, braco2: 0.3, // alcance max 0,60
+  ombroX: 0.26, ombroY: 1.10, braco1: 0.33, braco2: 0.31, // total 0,64 (guia anatomia)
   quadrilX: 0.1, quadrilY: 0.62, perna1: 0.3, perna2: 0.3,
 };
 /** Alvo seguro da mao: preso ao lado dela (nunca cruza o tronco) e dentro do
@@ -37,17 +45,22 @@ export const RIG = {
 export const alvoSeguro = (lado: number, a: MaoAlvo, ombroY = RIG.ombroY): MaoAlvo => {
   let dx = lado < 0 ? Math.min(a.dx, 0.1) : Math.max(a.dx, -0.1);
   let dy = a.dy;
-  const sx = lado * RIG.ombroX, dz = a.dz ?? -0.18;
+  const sx = lado * RIG.ombroX;
+  let dz = a.dz ?? -0.18;
   const vx = dx - sx, vy = dy - ombroY, vz = dz;
-  const d = Math.hypot(vx, vy, vz), max = RIG.braco1 + RIG.braco2 - 0.03;
-  if (d > max) { const k = max / d; dx = sx + vx * k; dy = ombroY + vy * k; }
+  const d = Math.hypot(vx, vy, vz), max = 0.59, min = 0.22; // alvo 55-92% do alcance; interno 38-165 graus
+  if (d > max || (d < min && d > 1e-4)) { const k = (d > max ? max : min) / d; dx = sx + vx * k; dy = ombroY + vy * k; dz = vz * k; }
   return { dx, dy, dz };
 };
 /** Cotovelo pela cinematica inversa: polo para fora/baixo/tras. Retorna o
  *  cotovelo e a mao final (tela: x direita, y altura, z+ para o fundo). */
 export const cotoveloIK = (lado: number, alvo: MaoAlvo, ombroY = RIG.ombroY) => {
   const a = alvoSeguro(lado, alvo, ombroY);
-  const S = new THREE.Vector3(lado * RIG.ombroX, ombroY, 0);
+  // ombro vivo (clavicula): sobe com mao alta, avanca ao alcancar a frente
+  const S = new THREE.Vector3(
+    lado * (RIG.ombroX - Math.max(0, -(a.dz ?? -0.18) - 0.12) * 0.08),
+    ombroY + Math.max(0, Math.min(0.5, a.dy - ombroY)) * 0.1,
+    -Math.max(0, -(a.dz ?? -0.18) - 0.1) * 0.22);
   const T = new THREE.Vector3(a.dx, a.dy, a.dz ?? -0.18);
   const L1 = RIG.braco1, L2 = RIG.braco2;
   const dir = T.clone().sub(S); const d = Math.min(dir.length(), L1 + L2 - 0.005);
@@ -55,7 +68,10 @@ export const cotoveloIK = (lado: number, alvo: MaoAlvo, ombroY = RIG.ombroY) => 
   const cosA = Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)));
   const h = L1 * Math.sqrt(Math.max(0, 1 - cosA * cosA));
   // polo: para fora do corpo, para baixo e para tras (nunca para dentro)
-  const polo = new THREE.Vector3(lado * 1.0, -0.62, 0.42);
+  // guia: baixo 1,0 tras 0,45 fora 0,35 (fora 1,0 = asa de galinha);
+  // mao perto do meio (duas maos no objeto): fora cresce p/ cotovelo nao cruzar
+  const fora = 0.35 + Math.max(0, 0.18 - lado * a.dx) * 2.2;
+  const polo = new THREE.Vector3(lado * fora, -1.0, 0.45);
   const perp = polo.sub(dir.clone().multiplyScalar(polo.dot(dir)));
   if (perp.lengthSq() < 1e-6) perp.set(lado, -0.4, 0.3);
   perp.normalize();
@@ -92,8 +108,12 @@ const FACE_MAP: Record<string, Face> = {
 /** segmento grosso entre dois pontos (manga/perna com volume, padrao Dumont) */
 class Seg {
   mesh: THREE.Mesh;
-  constructor(parent: THREE.Object3D, r: number, mat: THREE.Material) {
-    this.mesh = new THREE.Mesh(segGeo(1, r), mat);
+  constructor(parent: THREE.Object3D, r: number, mat: THREE.Material, r2?: number) {
+    // com r2: cone que afina (braco 0,034->0,026, antebraco 0,026->0,020)
+    const geo = r2 !== undefined
+      ? new THREE.CylinderGeometry(r, r2, 1, 14).translate(0, -0.5, 0)
+      : segGeo(1, r);
+    this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.castShadow = true; parent.add(this.mesh);
   }
   entre(a: THREE.Vector3, b: THREE.Vector3) {
@@ -111,6 +131,10 @@ export class Personagem3D {
   private faceMat: THREE.MeshBasicMaterial;
   private bracoE: Seg; private anteE: Seg; private bracoD: Seg; private anteD: Seg;
   private maoE: THREE.Mesh; private maoD: THREE.Mesh;
+  private ombroE: THREE.Mesh; private ombroD: THREE.Mesh;
+  private cotoveloE: THREE.Mesh; private cotoveloD: THREE.Mesh;
+  private punhoE: THREE.Mesh; private punhoD: THREE.Mesh;
+  private polegarE: THREE.Mesh; private polegarD: THREE.Mesh;
   private coxaE: Seg; private canelaE: Seg; private coxaD: Seg; private canelaD: Seg;
   private sapatoE: THREE.Mesh; private sapatoD: THREE.Mesh;
   private tronco: THREE.Mesh;
@@ -132,12 +156,13 @@ export class Personagem3D {
       const b = add(new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), toon("#fff7e6")), this.corpo);
       b.position.set(0, 1.08 - i * 0.13, -0.2 + i * 0.012);
     }
-    if (L.apron) { // avental branco na frente
-      // avental CURVO acompanhando o vestido (caixa reta virava triangulo branco estranho, 23/12)
-      const ap = add(new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.33, 0.44, 24, 1, true, Math.PI * 1.18, Math.PI * 0.64), toon("#fff7e6")), this.corpo);
-      ap.position.set(0, 0.86, 0); ap.scale.z = 0.86;
-      const bolso = add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.02), toon("#f0e6d2")), this.corpo);
-      bolso.position.set(0, 0.72, -0.29);
+    if (L.apron) { // SEM avental: cilindro aberto virava retangulo branco no peito (23/12)
+      // forma/contorno vem de faixa de cintura + barra do vestido, curvas
+      // acompanhando o corpo inteiro (nunca chapa reta na frente).
+      const faixa = add(new THREE.Mesh(new THREE.CylinderGeometry(0.268, 0.278, 0.075, 32), toon("#fff7e6")), this.corpo);
+      faixa.position.y = 0.95; faixa.scale.z = 0.86;
+      const barra = add(new THREE.Mesh(new THREE.CylinderGeometry(0.332, 0.345, 0.07, 32), toon("#fff7e6")), this.corpo);
+      barra.position.y = 0.635; barra.scale.z = 0.86;
     } else {
       const bolso = add(new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.11, 0.025), toon(L.shirt)), this.corpo);
       bolso.position.set(-0.11, 0.82, -0.2); bolso.rotation.x = 0.1;
@@ -199,22 +224,36 @@ export class Personagem3D {
     }
     this.head.position.y = 1.46;
     this.corpo.add(this.head);
-    // bracos: manga grossa na cor da roupa + antebraco + mao bolinha clara
+    // bracos FINOS com anatomia: bola de ombro fora do tronco, braco e
+    // antebraco finos na cor da roupa, bola de cotovelo, punho claro e
+    // mao bolinha de pele (medido nas referencias dele, 23/12/2026)
     const manga = toon(L.shirt), pele = toon(L.skin);
-    this.bracoD = new Seg(this.corpo, 0.052, manga); this.anteD = new Seg(this.corpo, 0.042, manga);
-    this.bracoE = new Seg(this.corpo, 0.052, manga); this.anteE = new Seg(this.corpo, 0.042, manga);
-    this.maoD = add(new THREE.Mesh(new THREE.SphereGeometry(0.062, 18, 14), pele), this.corpo);
-    this.maoE = add(new THREE.Mesh(new THREE.SphereGeometry(0.062, 18, 14), pele), this.corpo);
+    // espessura LEGIVEL (23/12: r 0,034->0,020 lia fino/quase invisivel na foto)
+    this.bracoD = new Seg(this.corpo, 0.047, manga, 0.039); this.anteD = new Seg(this.corpo, 0.039, manga, 0.031);
+    this.bracoE = new Seg(this.corpo, 0.047, manga, 0.039); this.anteE = new Seg(this.corpo, 0.039, manga, 0.031);
+    this.ombroD = add(new THREE.Mesh(new THREE.SphereGeometry(0.086, 16, 12), manga), this.corpo); // capa de ombro
+    this.ombroE = add(new THREE.Mesh(new THREE.SphereGeometry(0.086, 16, 12), manga), this.corpo);
+    this.ombroD.scale.set(1, 0.82, 1); this.ombroE.scale.set(1, 0.82, 1);
+    this.cotoveloD = add(new THREE.Mesh(new THREE.SphereGeometry(0.043, 14, 10), manga), this.corpo); // cotovelo VISIVEL
+    this.cotoveloE = add(new THREE.Mesh(new THREE.SphereGeometry(0.043, 14, 10), manga), this.corpo);
+    this.punhoD = add(new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), toon("#fff7e6")), this.corpo);
+    this.punhoE = add(new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), toon("#fff7e6")), this.corpo);
+    this.maoD = add(new THREE.Mesh(new THREE.SphereGeometry(0.058, 18, 14), pele), this.corpo);
+    this.maoE = add(new THREE.Mesh(new THREE.SphereGeometry(0.058, 18, 14), pele), this.corpo);
+    // polegar do lado oposto aos dedos: objeto e SEGURADO, nao atravessa bola
+    const polGeo = new THREE.CapsuleGeometry(0.02, 0.05, 4, 10);
+    this.polegarD = add(new THREE.Mesh(polGeo, pele), this.corpo);
+    this.polegarE = add(new THREE.Mesh(polGeo, pele), this.corpo);
     // pernas: coxa/canela grossas (calca ou meia) + sapato grande plantado
-    const pernaMat = toon(L.dress ? "#fff7e6" : L.pants);
-    this.coxaD = new Seg(this.corpo, 0.058, toon(L.dress ? L.shirt : L.pants));
-    this.coxaE = new Seg(this.corpo, 0.058, toon(L.dress ? L.shirt : L.pants));
-    this.canelaD = new Seg(this.corpo, 0.048, pernaMat);
-    this.canelaE = new Seg(this.corpo, 0.048, pernaMat);
-    const sapGeo = new THREE.SphereGeometry(0.09, 18, 12);
+    const pernaMat = toon(L.dress ? L.skin : L.pants); // meia branca lia palito embaixo da mesa (23/12)
+    this.coxaD = new Seg(this.corpo, 0.064, toon(L.dress ? L.shirt : L.pants), 0.052);
+    this.coxaE = new Seg(this.corpo, 0.064, toon(L.dress ? L.shirt : L.pants), 0.052);
+    this.canelaD = new Seg(this.corpo, 0.052, pernaMat, 0.042);
+    this.canelaE = new Seg(this.corpo, 0.052, pernaMat, 0.042);
+    const sapGeo = new THREE.SphereGeometry(0.086, 18, 12);
     this.sapatoD = add(new THREE.Mesh(sapGeo, toon(L.boots)), this.corpo);
     this.sapatoE = add(new THREE.Mesh(sapGeo, toon(L.boots)), this.corpo);
-    for (const s of [this.sapatoD, this.sapatoE]) s.scale.set(1, 0.58, 1.6);
+    for (const s of [this.sapatoD, this.sapatoE]) s.scale.set(1, 0.55, 1.5);
   }
 
   pose(p: Pose3D) {
@@ -229,6 +268,9 @@ export class Personagem3D {
     this.corpo.position.y = senta + cai + bob;
     this.corpo.rotation.z = ((p.tilt ?? 0) * Math.PI) / 180 + (anda ? Math.sin(ph) * 0.05 : Math.sin(t * 1.3) * 0.012);
     this.corpo.rotation.x = mode === "fall" ? -0.35 : 0;
+    // tronco acompanha a mao que age (contrapposto 5-12 graus, guia)
+    this.corpo.rotation.y = (p.gripL && !p.gripR) || p.wave !== undefined || p.point !== undefined ? -0.1
+      : p.gripR && !p.gripL ? 0.1 : 0;
     const respira = 1 + Math.sin(t * 2.4) * 0.012;
     this.tronco.scale.set(respira, 1, respira);
     this.head.rotation.z = ((p.headTilt ?? 0) * Math.PI) / 180 + Math.sin(t * 1.7) * 0.02 + fala * Math.sin(t * 9) * 0.03;
@@ -241,33 +283,51 @@ export class Personagem3D {
     this.boca.scale.y = 0.12 + fala * 1.15; // boca abre na silaba forte, fecha no silencio
     this.boca.scale.x = 1.15 - fala * 0.25;
     this.faceMat.map = faceTex(FACE_MAP[p.expr ?? "neutral"] ?? "smile", false, (p.blink ?? 0) >= 0.5 ? 1 : 0);
-    const ombroY = RIG.ombroY + senta + cai + bob;
+    // IK em coordenada do CORPO (que ja desce `senta`): somar senta aqui
+    // descia o braco sentado 0,42 a mais — mao comendo caia na cintura e
+    // mao apoiada caia embaixo da mesa (foto familia 23/12)
+    const ombroY = RIG.ombroY + cai + bob;
     // maos: alvo do elenco (objeto) ou gesto padrao, sempre pelo IK seguro
     const gesto = (lado: number): MaoAlvo => {
       const gf = p.gestoFator ?? 1; // LABS: gesto prepara recuando ~6 quadros
-      if (p.point !== undefined && lado > 0) return { dx: 0.34, dy: 0.72 + (0.52 - 0.72) * gf * p.point }; // aponta p/ descricao
-      if (p.wave !== undefined && lado > 0) return { dx: 0.34 + 0.1 * gf, dy: 0.72 + (0.9 + p.wave * 0.09 + fala * 0.05) * gf }; // acena alto, gesto cresce com a voz
-      if (p.hold !== undefined && lado > 0) return { dx: 0.4, dy: 1.02 + p.hold * 0.06 };
-      if (p.scrub !== undefined) return { dx: lado * 0.12 + p.scrub * 0.17, dy: 0.36 };
-      if (anda) return { dx: lado * 0.3, dy: 0.78 + Math.sin(ph + (lado > 0 ? 0 : Math.PI)) * 0.14, dz: -0.05 };
-      return { dx: lado * (0.32 + fala * 0.05), dy: 0.72 + Math.sin(t * 2.2 + lado) * 0.02 + fala * 0.07, dz: -0.06 }; // braco livre gesticula com a fala
+      // GUIA anatomia_braco_cartoon: todo gesto RELATIVO ao ombro atual
+      // (sentado o ombro desce 0,42; dy absoluto quebrava o braco).
+      const oY = ombroY;
+      if (p.point !== undefined && lado > 0) return { dx: 0.5, dy: oY - 0.3 - 0.12 * gf * p.point, dz: -0.16 }; // aponta p/ descricao
+      if (p.wave !== undefined && lado > 0) return { dx: 0.42 + p.wave * 0.04, dy: oY + 0.52 * gf - 0.55 * (1 - gf), dz: -0.1 }; // acena ao lado da cabeca
+      if (p.hold !== undefined && lado > 0) return { dx: 0.36, dy: oY - 0.28 + p.hold * 0.04, dz: -0.2 };
+      if (p.scrub !== undefined) return { dx: lado * 0.12 + p.scrub * 0.17, dy: oY - 0.36 };
+      if (anda) return { dx: lado * 0.35, dy: oY - 0.56 + Math.sin(ph + (lado > 0 ? 0 : Math.PI)) * 0.1, dz: -0.06 };
+      if (mode === "sit") return { dx: lado * 0.33, dy: oY - 0.46 + Math.sin(t * 2.2 + lado) * 0.015, dz: -0.3 }; // mao apoiada no tampo (coord. do corpo)
+      return { dx: lado * (0.35 + fala * 0.03), dy: oY - 0.56 + Math.sin(t * 2.2 + lado) * 0.02 + fala * 0.1, dz: -0.07 }; // repouso: punho no quadril, dedos na coxa
     };
-    const braco = (lado: number, alvo: MaoAlvo | undefined, seg1: Seg, seg2: Seg, mao: THREE.Mesh) => {
+    const braco = (lado: number, alvo: MaoAlvo | undefined, seg1: Seg, seg2: Seg, mao: THREE.Mesh,
+                   ombro: THREE.Mesh, cotovelo: THREE.Mesh, punho: THREE.Mesh) => {
       const ik = cotoveloIK(lado, alvo ?? gesto(lado), ombroY);
       seg1.entre(ik.ombro, ik.cotovelo);
       seg2.entre(ik.cotovelo, ik.mao);
+      ombro.position.copy(ik.ombro); // bola de ombro: braco nasce no tronco
+      cotovelo.position.copy(ik.cotovelo);
+      punho.position.copy(ik.mao).lerp(ik.cotovelo, 0.14); // punho claro antes da mao
       mao.position.copy(ik.mao);
+      const pol = lado < 0 ? this.polegarD : this.polegarE;
+      pol.position.copy(ik.mao).add(new THREE.Vector3(-lado * 0.045, 0.012, -0.028));
+      pol.rotation.z = lado * 0.9; // polegar oposto, apontando p/ dentro/frente
       return ik;
     };
-    braco(-1, p.gripR, this.bracoD, this.anteD, this.maoD); // direita = esquerda da tela
-    braco(1, p.gripL, this.bracoE, this.anteE, this.maoE);
+    braco(-1, p.gripR, this.bracoD, this.anteD, this.maoD, this.ombroD, this.cotoveloD, this.punhoD); // direita = esquerda da tela
+    braco(1, p.gripL, this.bracoE, this.anteE, this.maoE, this.ombroE, this.cotoveloE, this.punhoE);
     // pernas com joelho: andar dobra, sentar dobra 90, cair abre
     const perna = (lado: number, coxa: Seg, canela: Seg, sapato: THREE.Mesh) => {
       const quadril = new THREE.Vector3(lado * RIG.quadrilX, RIG.quadrilY + senta + cai + bob, 0);
       let joelho: THREE.Vector3, pe: THREE.Vector3;
       if (mode === "sit") {
-        joelho = new THREE.Vector3(lado * 0.15, 0.46, -0.3);
-        pe = new THREE.Vector3(lado * 0.16, 0.055, -0.3);
+        // cadeira: raiz levantada (assento) NAO levanta o pe junto — joelho
+        // a ~0,45 do chao e pe plantado no chao (antes flutuava a 0,45
+        // embaixo da mesa, perna estranha na foto de 23/12)
+        const a = p.assento ?? 0;
+        joelho = new THREE.Vector3(lado * 0.14, 0.46 - a, -0.26);
+        pe = new THREE.Vector3(lado * 0.15, 0.07 - a, -0.26); // canela vertical, pe sob o joelho
       } else if (mode === "fall") {
         joelho = new THREE.Vector3(lado * 0.3, 0.34, -0.18);
         pe = new THREE.Vector3(lado * 0.46, lado > 0 ? 0.3 : 0.06, -0.24);

@@ -217,9 +217,14 @@ const AVO: Outfit = { jacket: "#7a6edc", pants: "#4a3a6e", boots: "#5a4a3a", hat
 const batataDraw = (mole: boolean, dourada = false) => (pen: Pen) => {
   const cor = dourada ? "#f0a832" : "#f7d774";
   if (mole) { // dobra na mao, ponta caindo
-    pen.poly([[88, 30], [118, 36], [128, 120], [150, 196], [118, 214], [96, 140]], cor, 9);
-  } else pen.poly([[92, 24], [122, 30], [116, 216], [86, 210]], cor, 9);
-  pen.line([[104, 52], [102, 180]], dourada ? "#d98a1f" : "#e8c258", 8);
+    pen.poly([[42, 30], [158, 36], [168, 120], [196, 196], [96, 216], [56, 140]], cor, 9);
+  } else pen.poly([[44, 24], [160, 30], [154, 216], [38, 210]], cor, 9);
+  pen.line([[100, 52], [98, 180]], dourada ? "#d98a1f" : "#e8c258", 8);
+};
+const batataPequena = (pen: Pen) => { // palito pequeno CENTRADO no canvas (23/12)
+  pen.poly([[142, 108], [258, 108], [248, 300], [152, 300]], "#f0a832", 11);
+  pen.line([[200, 132], [200, 276]], "#d98a1f", 10);
+  pen.ell(200, 108, 58, 16, "#f7c948", 9); // ponta dourada arredondada
 };
 const placaEpoca = (texto: string) => (pen: Pen) => {
   pen.poly([[30, 56], [370, 56], [370, 150], [30, 150]], "#a8724a", 10);
@@ -263,16 +268,16 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
   // quem assiste, dy = altura). O cartao e espelhado, entao o alvo no desenho
   // e 300 - dx/SU. Objeto nasce no MESMO ponto: desencontro impossivel.
   const SU = 0.00216;
-  const mao = (ax: number, az: number, scale: number, dx: number, dy: number, ay = 0, lado = dx >= 0 ? 1 : -1) => {
+  const mao = (ax: number, az: number, scale: number, dx: number, dy: number, ay = 0, lado = dx >= 0 ? 1 : -1, dz = -0.18) => {
     // BRACO NUNCA CRUZA O TRONCO (correcao 23/12/2026, fotos do inventor):
     // alvo preso ao lado da mao e dentro do alcance (alvoSeguro); objeto
     // nasce no MESMO ponto seguro — mao e objeto nunca desencontram e o
     // cotovelo fica sempre para fora/baixo (personagem3d.ts).
-    const seg = alvoSeguro(lado, { dx, dy }, 1.12 + ay);
+    const seg = alvoSeguro(lado, { dx, dy, dz }, ay > 0 ? ay + 0.68 : 1.10); // ombro real: em pe 1,10; sentado ay+0,68
     dx = seg.dx; dy = seg.dy;
     return {
       alvo: [300 - (dx * scale) / SU, 975 - ((dy - ay) * scale) / SU] as [number, number],
-      ponto: { dx, dy: dy - ay } as MaoAlvo,
+      ponto: { dx, dy: dy - ay + (ay > 0 ? 0.42 : 0), dz: seg.dz } as MaoAlvo, // +0,42: corpo sentado ja desce no rig
       x: ax + dx * scale, y: dy * scale, z: az - 0.16,
     };
   };
@@ -292,16 +297,16 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
       headTilt: (foIn.headTilt ?? 0) + Math.sin(t * 1.35 + off * 1.7) * 4.2,
       look: Math.max(-1, Math.min(1, (foIn.look ?? 0) + Math.sin(t * 1.6 + off) * 0.28)),
     };
-    if (fo.wave === undefined && fo.point === undefined && fo.gripR && !fo.gripL)
-      fo.hold = Math.sin(t * 3.3 + off) * 0.8; // braco livre gesticula
-    if (fo.wave === undefined && fo.point === undefined && fo.gripL && !fo.gripR)
-      fo.wave = Math.sin(t * 3.3 + off) * 0.55;
+    // BRACO LIVRE PENDURA ao lado do corpo (medido na referencia 23/12):
+    // gesto automatico hold/wave deixava o braco duro na horizontal
+    // cruzando o vizinho. Acenar/apontar so quando a cena pede.
     const respira = (fo.mode === "sit" ? 0.006 : 0.013) * (0.5 + 0.5 * Math.sin(t * 2.3 + off));
     out.places.push({ key: `${key}|${JSON.stringify(fo, (_k, v) => typeof v === "number" ? Math.round(v * 40) / 40 : v)}`,
       draw: (pen) => bodyFront(pen, outfit, { ...fo, seed: key.length }), x, y: y + respira, z, scale, size: [1080, 1800, 1.8], ator: true,
       ator3d: { quem: key as Quem, pose: { t, expr: fo.expr, blink: typeof fo.blink === "number" ? fo.blink : 0,
         mode: fo.mode, phase: fo.phase, tilt: fo.tilt, headTilt: fo.headTilt, look: fo.look,
         wave: fo.wave, point: fo.point, hold: fo.hold, scrub: fo.scrub, fala: energiaAt(p, t),
+        assento: fo.mode === "sit" ? y : 0,
         gripL: maos?.L?.ponto, gripR: maos?.R?.ponto } } });
   };
   const blob = (x: number, z = 0.25, w = 0.78) => {
@@ -451,7 +456,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
       if (lotado) for (let i = 0; i < 4; i++) // batatas transbordando do cesto
         fx(`batata-lotada|${i}`, batataDraw(false), 0.38 + i * 0.17, 1.62 + (i % 2) * 0.1, 0.2, 0.28, 1.2, i * 0.8);
       fx(lotado ? "simbolo-x" : "simbolo-ok", simbolo(!lotado), 0.98, 2.3, 0.44, 0.44, 0.9);
-      fx("contador-erro1", placaTexto(["ERRO 1 DE 3"]), -0.66, 2.45, 0.62, 0.39, 1.6); // longe da janela (correcao 23/12) // contador dentro da cena, inteiro
+      fx("contador-erro1", placaTexto(["ERRO 1 DE 3"]), -0.66, 2.45, 0.54, 0.34, 1.6); // longe da janela (correcao 23/12) // contador dentro da cena, inteiro
       break;
     }
     case 10: { // erro 2: maos secam as batatas no pano sobre a bancada; depois fio de oleo
@@ -472,43 +477,58 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
           0.3, 1.32, 0.36, 0.56, 0.85);
         fx("batata-seca", batataDraw(false, true), 0.12, 1.14, 0.28, 0.36, 0.9, 0.3);
       }
-      fx("contador-erro2", placaTexto(["ERRO 2 DE 3"]), -0.66, 2.45, 0.62, 0.39, 1.6); // longe da janela (correcao 23/12)
+      fx("contador-erro2", placaTexto(["ERRO 2 DE 3"]), -0.66, 2.45, 0.54, 0.34, 1.6); // longe da janela (correcao 23/12)
       blob(-0.5);
       break;
     }
     case 11: { // erro 3: cesto NAO maos do heroi sacudindo, batatas saltam DE DENTRO
       const sacode = Math.sin(t * 8);
       const cesto = { x: -0.02 + sacode * 0.06, y: 1.06 + Math.abs(Math.sin(t * 8)) * 0.09 };
-      const m1 = mao(-0.35, 0.25, 1, cesto.x + 0.35 - 0.3, cesto.y + 0.16, 0, -1);
-      const m2 = mao(-0.35, 0.25, 1, cesto.x + 0.35 + 0.3, cesto.y + 0.16, 0, 1);
-      ator("heroi", HERO, { mode: "stand", expr: "laugh", gripR: m1.alvo, gripL: m2.alvo, look: 1, blink }, -0.35, 0.25, 1, 0, { R: m1, L: m2 });
-      blob(-0.35);
+      // ator atras do cesto: maos simetricas, nenhuma cruza o meio (guia duas maos)
+      const m1 = mao(-0.18, 0.25, 1, cesto.x + 0.18 - 0.3, cesto.y + 0.16, 0, -1);
+      const m2 = mao(-0.18, 0.25, 1, cesto.x + 0.18 + 0.3, cesto.y + 0.16, 0, 1);
+      ator("heroi", HERO, { mode: "stand", expr: "laugh", gripR: m1.alvo, gripL: m2.alvo, look: 1, blink }, -0.18, 0.25, 1, 0, { R: m1, L: m2 });
+      blob(-0.18);
       fx("cesto", (pen) => { pen.poly([[60, 140], [340, 140], [306, 336], [94, 336]], "#3a3d47", 10);
           pen.poly([[60, 140], [340, 140], [332, 190], [68, 190]], "#23242c", 8);
           pen.line([[60, 165], [18, 150]], "#d93a2b", 26); pen.line([[340, 165], [382, 150]], "#d93a2b", 26); },
-        cesto.x, cesto.y, 0.8, 0.64, 0.55, sacode * 0.08);
-      fx("contador-erro3", placaTexto(["ERRO 3 DE 3"]), -0.66, 2.45, 0.62, 0.39, 1.6); // longe da janela (correcao 23/12)
+        cesto.x, cesto.y, 0.8, 0.64, 0.02, sacode * 0.08); // cesto NA FRENTE do torso, nas maos
+      fx("contador-erro3", placaTexto(["ERRO 3 DE 3"]), -0.66, 2.45, 0.54, 0.34, 1.6); // longe da janela (correcao 23/12)
       for (let i = 0; i < 5; i++) { const ph = ((t * 1.6 + i * 0.23) % 1 + 1) % 1;
         const alt = 4 * ph * (1 - ph); // gravidade: sobe rapido, cai acelerando
         fx(`batata-salta|${i}`, batataDraw(false, true), cesto.x - 0.24 + i * 0.12, cesto.y + 0.34 + alt * 0.34, 0.22, 0.28, 0.48, i * 0.7 + ph * 2.2); }
       break;
     }
-    default: { // familia sentada EM CADEIRAS a mesa, corpos inteiros, batata na mao ate a boca;
-      // cartao #publi grande e inteiro; ultima imagem lembra a primeira (placa da batata)
-      const link = tempoPalavra(p, "link", fim - 2.0);
-      const morde = (ax: number, az: number, sc: number, lado = -1) => mao(ax, az, sc, lado * 0.16, 1.42 + Math.sin(t * 4 + ax * 5) * 0.03, 0.44, lado);
-      const h1 = morde(-0.78, 1.0, 1.0, 1), h2 = morde(0, 1.05, 0.96), h3 = morde(0.78, 1.1, 0.92);
-      const apontaBaixo = t > link - LEAD;
-      ator("heroi", HERO, { mode: "sit", expr: "laugh", gripL: h1.alvo, point: apontaBaixo ? 1 : undefined, look: 0, blink }, -0.78, 1.0, 1.0, 0.44, { L: h1 });
-      ator("mulher", MULHER, { mode: "sit", expr: "laugh", gripR: h2.alvo, look: -1, blink }, 0, 1.05, 0.96, 0.44, { R: h2 });
-      ator("avo", AVO, { mode: "sit", expr: "smile_closed", gripR: h3.alvo, look: -1, blink }, 0.78, 1.1, 0.92, 0.44, { R: h3 });
-      for (const [m, i] of [[h1, 0], [h2, 1], [h3, 2]] as const)
-        fx(`batata-boca|${i}`, batataDraw(false, true), m.x, m.y + 0.05, 0.24, 0.32, m.z, 0.5); // na mao, encostando na boca
+    default: { // familia sentada EM CADEIRAS a mesa, corpos inteiros acima da mesa;
+      // uma mao leva a batata a boca (cotovelo para fora/baixo), a outra
+      // DESCANSA na mesa na frente do proprio corpo. Sem placa repetida
+      // (cortava atras da janela), sem brilho na janela, cartao #publi
+      // inteiro no chao ao lado da mesa, sem sobrepor mesa/personagem.
+      const AY = 0.4; // assento: tampo na altura do cotovelo (guia sentado)
+      const morde = (ax: number, az: number, sc: number, lado = -1) =>
+        mao(ax, az, sc, lado * 0.16, 1.2 + Math.sin(t * 4 + ax * 5) * 0.02, AY, lado, -0.34); // mao BAIXA e A FRENTE do peito segurando a base (dz -0,18 sumia dentro do vestido)
+      const descansa = (ax: number, az: number, sc: number, lado: number) =>
+        mao(ax, az, sc, lado * 0.33, 0.61 + Math.sin(t * 2.1 + ax * 4) * 0.008, AY, lado, -0.3); // mao APOIADA no tampo, a frente do corpo
+      const h1 = morde(-0.85, 1.0, 0.98, 1), d1 = descansa(-0.85, 1.0, 0.98, -1);
+      const h2 = morde(0, 1.05, 0.94, -1), d2 = descansa(0, 1.05, 0.94, 1);
+      const h3 = morde(0.85, 1.1, 0.9, -1), d3 = descansa(0.85, 1.1, 0.9, 1);
+      const acena = t > tempoPalavra(p, "link", fim - 2.0) - LEAD; // fecho: acena p/ o link
+      ator("heroi", HERO, { mode: "sit", expr: "laugh", gripL: acena ? undefined : h1.alvo, gripR: d1.alvo,
+        wave: acena ? Math.sin(t * 7) : undefined, look: 0, blink }, -0.85, 1.0, 0.98, AY, acena ? { R: d1 } : { L: h1, R: d1 });
+      ator("mulher", MULHER, { mode: "sit", expr: "laugh", gripR: h2.alvo, gripL: d2.alvo, look: -1, blink }, 0, 1.05, 0.94, AY, { R: h2, L: d2 });
+      ator("avo", AVO, { mode: "sit", expr: "smile_closed", gripR: h3.alvo, gripL: d3.alvo, look: -1, blink }, 0.85, 1.1, 0.9, AY, { R: h3, L: d3 });
+      // batata PEQUENA (0,055 x 0,13): ponta encostando na boca, base na mao
+      // VISIVEL ao lado (mao nao fica atras da batata). Antes: plano 0,3x0,42
+      // a z-0,38 da mao = tabua amarela gigante cobrindo mao e boca (23/12).
+      const come: [number, number, number, number][] = [[-0.85, 1.0, 0.98, 1], [0, 1.05, 0.94, -1], [0.85, 1.1, 0.9, -1]];
+      come.forEach(([ax, az, sc, lado], i) => { if (i === 0 && acena) return;
+        const bocaY = AY + 0.895 * sc; // centro da cabeca sentado menos a boca
+        fx(`batata-boca|${i}`, batataPequena, ax + lado * 0.075 * sc, bocaY - 0.045, 0.28, 0.28, az - 0.36, lado * 0.14); });
       fx("tigela-batatas", (pen) => { pen.poly([[60, 190], [340, 190], [300, 320], [100, 320]], "#0ea5a4", 10);
           for (let i = 0; i < 5; i++) pen.poly([[110 + i * 42, 96], [136 + i * 42, 104], [128 + i * 42, 196], [104 + i * 42, 188]], "#f7c948", 8); },
-        -0.08, 0.82, 0.72, 0.5, 0.38);
-      // placa da batata nao repete aqui: ficava cortada/atras da janela nas fotos (critica 23/12)
-      // cartao do produto GRANDE, INTEIRO no quadro, so na ultima cena
+        -0.05, 0.74, 0.66, 0.46, 0.38); // tigela apoiada na mesa (topo 0,54)
+      // cartao do produto INTEIRO no chao, ao lado da mesa (x espelhado:
+      // aparece no canto livre), longe da legenda e de qualquer corpo
       fx("cartao-produto", (pen) => {
         pen.poly([[36, 70], [364, 70], [364, 372], [36, 372]], "#fff7e6", 10);
         pen.poly([[146, 96], [254, 96], [266, 238], [134, 238]], "#23242c", 8);
@@ -516,10 +536,9 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
         pen.dot(200, 142, 13, "#7ac74f"); pen.dot(200, 176, 10, "#ffd23c");
         const g = pen.g;
         g.fillStyle = "#23242c"; g.textAlign = "center";
-        g.font = "900 44px Arial"; g.fillText("#publi", 200, 292);
-        g.font = "700 34px Arial"; g.fillText("link no perfil", 200, 338);
-      }, -0.8, 0.66, 0.46, 0.42, 0.25); // canto livre acima da legenda, sem cobrir avo/mesa (x espelhado)
-      fx("fx-brilhos", efeitoBrilhos, -0.1, 2.35, 0.95, 0.58, 0.9);
+        g.font = "900 52px Arial"; g.fillText("#publi", 200, 298);
+        g.font = "700 38px Arial"; g.fillText("link no perfil", 200, 346);
+      }, 0.8, 0.24, 0.32, 0.3, 0.3); // inteiro COM MARGEM da borda (0,92 encostava na esquerda, 23/12)
       break;
     }
   }
@@ -537,7 +556,7 @@ const stageBase = (p: MotorProps, cena: number, t: number): Stage => {
   const maosHeroi: { gripL?: MaoAlvo; gripR?: MaoAlvo } = {};
   if (h.fo.scrub !== undefined) {
     const esf = -h.fo.scrub;
-    const dyPano = h.fo.mode === "sit" ? 0.34 : 0.62; // descendo: mao acompanha, sem esticar
+    const dyPano = h.fo.mode === "sit" ? 0.8 : 0.74; // coord. do corpo (sentado compensa os 0,42 do rig)
     maosHeroi.gripR = { dx: esf * 0.173 - 0.093, dy: dyPano };
     maosHeroi.gripL = { dx: esf * 0.173 + 0.093, dy: dyPano };
   } else if (h.fo.hold !== undefined) {
