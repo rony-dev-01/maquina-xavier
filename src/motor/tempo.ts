@@ -166,7 +166,7 @@ const shotPlano = (base: Shot, plano: string, foco?: string): Shot => {
   // era 0,84-1,0 do mesmo enquadramento: 36 planos com a mesma cara.
   const perto = (base.fov ?? 48) >= 54;
   const zoom = perto
-    ? (plano === "detalhe" ? 0.76 : plano === "close" ? 0.84 : plano === "medio" ? 1.0 : 1.42)
+    ? (plano === "detalhe" ? 0.72 : plano === "close" ? 0.80 : plano === "medio" ? 0.94 : 1.14) // aberto NAO afasta 1.42: faixa bege vazia no topo (23/12)
     : (plano === "detalhe" ? 0.8 : plano === "close" ? 0.87 : plano === "medio" ? 0.93 : 1);
   const fx = foco !== undefined && FOCO_X[foco] !== undefined ? FOCO_X[foco] : base.look[0];
   const fy = foco !== undefined && FOCO_Y[foco] !== undefined ? FOCO_Y[foco] : base.look[1];

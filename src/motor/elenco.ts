@@ -313,7 +313,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
     out.fx.push({ key, cw: 400, ch: 400, draw, x, y, z, w, h, rot });
   // placa da epoca: objeto de madeira no chao, INTEIRA dentro do quadro
   const epoca = p.config.cenas[cena - 1]?.epoca;
-  if (epoca) fx(`epoca|${epoca}`, placaEpoca(epoca), -0.36, 0.66, 0.62, 0.44, 0.7); // selo GRANDE e legivel, longe da legenda (correcao 23/12)
+  if (epoca) fx(`epoca|${epoca}`, placaEpoca(epoca), 0.95, 0.5, 0.62, 0.42, 0.1); // placa na frente a esquerda, nunca atras de personagem/panela
   const martelo = (pen: Pen) => { pen.line([[200, 210], [200, 370]], "#8a5a34", 30);
     pen.poly([[118, 128], [282, 128], [282, 212], [118, 212]], "#7d848c", 10); };
   const leque = (pen: Pen) => { for (let i = -2; i <= 2; i++)

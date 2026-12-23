@@ -332,9 +332,9 @@ export class Mundo {
       const b = new Batch();
       const pisoMat = pisoCor === "#96dbb0" || pisoCor === "#c9ccd4" ? mat(pisoCor)
         : lam(`pisoSet${pisoCor}`, () => ({ map: rep(madeiraTex(), 4, 4) }));
-      box(b, -4.4, -0.08, -3.6, 4.4, 0, 2.3, pisoMat); // piso com tabuas
+      box(b, -7, -0.08, -5, 7, 0, 2.3, pisoMat); // piso largo: nunca faixa vazia nas bordas
       if (lambril) box(b, -4.4, 0, 2.28, 4.4, 0.85, 2.32, mat("#c9a86a")); // lambril so em interior (na vila/cidade virava faixa no ceu)
-      box(b, -4.4, 0, 2.3, 4.4, 4.2, 2.45, mat(fundo)); // parede/ceu
+      box(b, -7, 0, 2.3, 7, 8, 2.45, mat(fundo)); // parede/ceu alto e largo: sem faixa bege no topo
       b.build(g);
       return g;
     };
@@ -782,7 +782,7 @@ export class Mundo {
     const fogCor = escuro ? "#241a30" : "#" + misturaCor("#4a4066", "#f3e2b8").getHexString();
     untone(fogCor, this.fog.color);
     scene.fog = this.fog;
-    scene.background = untone(escuro ? "#1d1626" : "#" + misturaCor("#3a3458", "#f7e8c4").getHexString());
+    scene.background = untone(escuro ? "#1d1626" : (cfg.cenas.length === 12 && [3, 8].includes(cena) ? "#19b5e6" : "#" + misturaCor("#3a3458", "#f7e8c4").getHexString())); // fundo casa com o ceu da vila/cidade
     if (this.janela) (this.janela.material as THREE.MeshBasicMaterial).color.set(escuro ? "#5a6da8" : "#ffffff");
     if (this.janelaNoite) (this.janelaNoite.material as THREE.MeshBasicMaterial).opacity = escuro ? 1 : noite;
     if (this.janelaAmanhecer) (this.janelaAmanhecer.material as THREE.MeshBasicMaterial).opacity =
