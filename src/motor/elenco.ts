@@ -313,7 +313,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
     out.fx.push({ key, cw: 400, ch: 400, draw, x, y, z, w, h, rot });
   // placa da epoca: objeto de madeira no chao, INTEIRA dentro do quadro
   const epoca = p.config.cenas[cena - 1]?.epoca;
-  if (epoca && !epoca.includes("ERRO")) fx(`epoca|${epoca}`, placaEpoca(epoca), 0.95, 0.5, 0.62, 0.42, 0.1); // placa na frente a esquerda, nunca atras de personagem/panela
+  if (epoca && !epoca.includes("ERRO") && epoca !== "Hoje") fx(`epoca|${epoca}`, placaEpoca(epoca), 0.95, 0.5, 0.62, 0.42, 0.1); // placa na frente a esquerda, nunca atras de personagem/panela
   const martelo = (pen: Pen) => { pen.line([[200, 210], [200, 370]], "#8a5a34", 30);
     pen.poly([[118, 128], [282, 128], [282, 212], [118, 212]], "#7d848c", 10); };
   const leque = (pen: Pen) => { for (let i = -2; i <= 2; i++)
@@ -517,7 +517,7 @@ const stageInventor = (p: MotorProps, cena: number, t: number): Stage => {
         g.fillStyle = "#23242c"; g.textAlign = "center";
         g.font = "900 44px Arial"; g.fillText("#publi", 200, 292);
         g.font = "700 34px Arial"; g.fillText("link no perfil", 200, 338);
-      }, -0.98, 0.68, 0.5, 0.44, 0.25); // canto livre acima da legenda, sem cobrir avo/mesa (x espelhado)
+      }, -0.8, 0.66, 0.46, 0.42, 0.25); // canto livre acima da legenda, sem cobrir avo/mesa (x espelhado)
       fx("fx-brilhos", efeitoBrilhos, -0.1, 2.35, 0.95, 0.58, 0.9);
       break;
     }
