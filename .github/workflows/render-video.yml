@@ -1,0 +1,43 @@
+name: Renderizar video (Historinha do Ajudante)
+on:
+  workflow_dispatch:
+    inputs:
+      produto:
+        description: "Numero do produto (1=Haier, 2=aspirador, 3=inventor)"
+        required: true
+        default: "3"
+        type: choice
+        options: ["1", "2", "3"]
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: |
+          npm ci
+          python -m pip install --quiet edge-tts pillow numpy
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Preparar narracao e props do produto escolhido
+        run: python motor/preparar.py ${{ inputs.produto }}
+      - name: Renderizar video (WebGL por software, sem placa de video)
+        run: |
+          mkdir -p saida
+          PROPS=$(ls produtos/*/props.json | sed -n "${{ inputs.produto }}p")
+          echo "Props: $PROPS"
+          npx remotion render src/index.ts HistoriaProduto saida/video-produto-${{ inputs.produto }}.mp4 --props="$PROPS" --gl=angle --chromium-flags='{"enable-unsafe-swiftshader":true}' --concurrency=2 --timeout=180000
+      - name: Conferir o video gerado
+        run: ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 saida/video-produto-${{ inputs.produto }}.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-produto-${{ inputs.produto }}
+          path: saida/video-produto-${{ inputs.produto }}.mp4
+          retention-days: 14
