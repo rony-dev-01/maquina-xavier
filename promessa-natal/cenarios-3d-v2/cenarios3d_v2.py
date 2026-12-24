@@ -231,14 +231,18 @@ def retrato_rosa(x, y, z, s=1.0, cavalete=False):
         box("retrato_base", (x, y-.02*s, z-.62*s), (.80*s,.30*s,.06*s), 'madeira_escura', bevel=.02)
     box("retrato_moldura", (x, y, z), (.95*s, .09, 1.2*s), 'dourado', bevel=.03)
     box("retrato_fundo", (x, y-.05, z), (.80*s, .04, 1.05*s), 'azul', bevel=.01)
-    sph("retrato_rosto", (x, y-.09, z+.10*s), (.26*s,.05,.30*s), 'pele_retrato')
-    sph("retrato_cabelo", (x, y-.08, z+.34*s), (.30*s,.05,.20*s), 'cabelo_retrato')
-    sph("retrato_coque", (x, y-.08, z+.52*s), (.15*s,.05,.15*s), 'cabelo_retrato')
+    # Correcao Ronilson 2026-12-24: cabelo/coque da vovo DENTRO do quadro.
+    # Fundo interno: meia-largura .40s, meia-altura .525s. Tudo com margem:
+    # coque topo .40s+.10s=.50s < .525s; cabelo topo .26s+.16s=.42s;
+    # vestido base -.36s-.15s=-.51s > -.525s. Nada sai da moldura.
+    sph("retrato_rosto", (x, y-.09, z+.02*s), (.25*s,.05,.27*s), 'pele_retrato')
+    sph("retrato_cabelo", (x, y-.08, z+.26*s), (.28*s,.05,.16*s), 'cabelo_retrato')
+    sph("retrato_coque", (x, y-.08, z+.40*s), (.10*s,.05,.10*s), 'cabelo_retrato')
     for s_ in (-1,1):
-        sph("retrato_olho", (x+s_*.10*s, y-.14, z+.13*s), (.035*s,.02,.045*s), 'preto')
-        sph("retrato_bochecha", (x+s_*.16*s, y-.135, z-.02*s), (.06*s,.02,.045*s), 'rosa')
-    torus("retrato_sorriso", (x, y-.14, z-.06*s), .09*s, .018*s, 'vermelho', rot=(0,0,0), scale=(1,.35,.7))
-    box("retrato_vestido", (x, y-.08, z-.38*s), (.52*s,.04,.34*s), 'rosa', bevel=.06)
+        sph("retrato_olho", (x+s_*.095*s, y-.14, z+.05*s), (.033*s,.02,.043*s), 'preto')
+        sph("retrato_bochecha", (x+s_*.15*s, y-.135, z-.08*s), (.058*s,.02,.043*s), 'rosa')
+    torus("retrato_sorriso", (x, y-.14, z-.13*s), .085*s, .018*s, 'vermelho', rot=(0,0,0), scale=(1,.35,.7))
+    box("retrato_vestido", (x, y-.08, z-.36*s), (.50*s,.04,.30*s), 'rosa', bevel=.06)
 
 def vela(x, y, z, s=1.0):
     cyl("vela_prato", (x, y, z+.03), .17*s, .06, 'dourado')
@@ -365,13 +369,19 @@ def cen_cozinha(escura=False, preparo=False, ceia=False):
     fogao(-2.15, 1.15, chama_ligada=not (escura or preparo or ceia))
     relogio(.15, 2.90, 4.35)
     # Correcao Ronilson 2026-12-24: retrato da Dona Rosa NUNCA atras da
-    # cortina. Cortina esquerda da janela ocupa x 0.86-1.20; retrato em
-    # x=0.05 (borda direita 0.50) fica inteiro visivel, com folga.
+    # cortina nem sobre enfeite; posicao final logo abaixo (parede, ao
+    # lado da janela e abaixo deste relogio).
     mesa(1.42, 2.0, larg=2.2, prof=1.1)
-    # Relatorio Claude: retrato MAIOR, sobre a mesa ao lado da vela,
-    # longe da cortina (janela x=2.02, cortina esq. x 0.86-1.20 na parede;
-    # retrato na mesa em x=0.78, z base no tampo, inteiro visivel).
-    retrato_rosa(.78, 2.28, 1.82, s=1.18, cavalete=True)
+    # Correcao Ronilson 2026-12-24 (substitui "sobre a mesa"): retrato
+    # PENDURADO na parede, do lado da janela e ABAIXO do relogio, sem
+    # sobrepor/atravessar enfeite nenhum. Conta das faixas (x):
+    # prateleira termina em 0.20 (pote da direita ate 0.13), cortina
+    # esquerda da janela comeca em 0.855, relogio base z=3.83.
+    # Retrato s=.62: largura .589 -> x 0.231..0.819 (folga dos dois
+    # lados); altura .744, centro z=3.30 -> topo 3.672, abaixo do
+    # relogio com folga; pisca-pisca (z>=4.8) longe. Cabelo dentro
+    # da moldura (ver retrato_rosa).
+    retrato_rosa(.525, 2.88, 3.30, s=.62)
     vela(2.05, 2.15, 1.05)
     cadeira(.32, 2.0, rz=R(90)); cadeira(2.52, 2.0, rz=R(-90))
     arvore_natal(-2.45, .55, s=.76)
@@ -751,6 +761,7 @@ CENARIOS = [
     ("close-caixa", cen_sala, (1.35,-2.0,1.6), (1.35,.55,1.35), 30),
     ("close-airfryer", lambda: cen_cozinha(preparo=True), (1.9,-2.2,2.0), (1.9,.6,1.7), 30),
     ("close-janela", lambda: cen_cozinha(), (2.02,-.6,3.45), (2.02,2.9,3.45), 30),
+    ("close-retrato", lambda: cen_cozinha(), (.45,-.4,3.55), (.45,2.9,3.55), 30),
     ("close-cerca", cen_portao, (2.23,-2.6,1.3), (2.23,1.15,1.0), 30),
 ]
 

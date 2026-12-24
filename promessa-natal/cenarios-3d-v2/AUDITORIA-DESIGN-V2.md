@@ -8,3 +8,14 @@ Correções um por um, com close antes/depois em folha-antes-depois.jpg:
 5. Cozinha canônica: mesma função cen_cozinha() nos cenários 1, 6, 7 e cenas animadas — mesmo fogão, relógio, móveis, retrato e vela.
 6. Cerca cenário 4: buraco baixo livre sob travessa torta (altura ~cintura, só abaixado passa), arbustos afastados do vão, luz quente para ler a passagem.
 Conferência: fotos dos 7 cenários + 5 closes passadas pelo design em rodadas; janela marrom (moldura sólida) achada e corrigida; nada cortado nas bordas; espaço livre p/ personagens mantido.
+
+## Correção retrato Dona Rosa (Ronilson, 2026-12-24)
+- Lugar certo: pendurado na parede, do lado da janela e abaixo do relógio
+  (x=0,525, z=3,30, s=0,62; faixa x 0,231–0,819 entre a prateleira, que
+  termina em 0,20, e a cortina, que começa em 0,855; topo 3,672 abaixo da
+  base do relógio 3,83). Sem sobrepor/atravessar prateleira, potes,
+  cortina ou pisca-pisca. Saiu da mesa (substitui a posição anterior).
+- Cabelo dentro do quadro: coque topo 0,50s e cabelo topo 0,42s, fundo
+  interno até 0,525s — nada sai da moldura.
+- Vale para cenários 1, 6 e 7 (cozinha canônica). Close antes/depois em
+  folha-antes-depois-retrato.jpg; fotos 1/6/7 e close-retrato refeitas.
