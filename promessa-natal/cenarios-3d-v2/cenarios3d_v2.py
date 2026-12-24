@@ -348,10 +348,14 @@ def caixa_airfryer(x, y, z, rz=0):
     box("caixa_fita", (x, y, z+.57), (.20,.94,.03), 'papelao_escuro', rot=(0,0,rz), bevel=.008)
     box("caixa_fita_frente", (x, y-.465, z+.30), (.20,.02,.48), 'papelao_escuro', rot=(0,0,rz), bevel=.005)
     # desenho IMPRESSO da airfryer na frente (chapado, tinta fosca, sem luz)
-    box("caixa_desenho", (x, y-.475, z-.02), (.54,.025,.62), 'impresso', rot=(0,0,rz), bevel=.08)
-    box("caixa_desenho_painel", (x, y-.49, z+.20), (.34,.02,.13), 'impresso_cinza', rot=(0,0,rz), bevel=.02)
-    box("caixa_desenho_cesto", (x, y-.49, z-.16), (.44,.02,.30), 'impresso_cinza', rot=(0,0,rz), bevel=.03)
-    cyl("caixa_desenho_puxador", (x, y-.50, z-.04), .028, .34, 'impresso', rot=(0,R(90),0))
+    # airfryer ARREDONDADA impressa (correcao Ronilson cena 6): corpo oval,
+    # cesto na frente com puxador grande, painel pequeno em cima, sem tela acesa
+    sph("caixa_desenho", (x, y-.475, z-.02), (.31,.025,.36), 'impresso_cinza')
+    box("caixa_desenho_painel", (x, y-.50, z+.22), (.30,.02,.11), 'impresso', rot=(0,0,rz), bevel=.04)
+    box("caixa_desenho_cesto", (x, y-.50, z-.17), (.46,.02,.32), 'impresso', rot=(0,0,rz), bevel=.09)
+    cyl("caixa_desenho_puxador", (x, y-.52, z-.03), .04, .42, 'vermelho', rot=(0,R(90),0))
+    for sx in (-1,1):
+        box("caixa_desenho_puxador_pe", (x+sx*.19, y-.505, z-.06), (.045,.02,.09), 'impresso', bevel=.015)
     for i in range(3):  # linhas de texto impressas (sem marca legivel)
         box(f"caixa_texto{i}", (x, y-.485, z+.40-i*.09), (.58-i*.12,.018,.045), 'impresso', rot=(0,0,rz), bevel=.005)
     box("caixa_selo", (x+.36, y-.485, z+.36), (.20,.018,.20), 'vermelho', rot=(0,0,rz), bevel=.02)
@@ -455,6 +459,9 @@ def cen_sala():
     box("porta_moldura", (-3.90, -.55, 1.80), (.16, 1.55, 3.6), 'madeira_escura', bevel=.03)
     box("porta", (-3.84, -.55, 1.75), (.10, 1.38, 3.45), 'azul', bevel=.03)
     sph("macaneta", (-3.74, -1.05, 1.70), (.08,)*3, 'dourado')
+    box("porta_moldura_clara", (-3.80, -.55, 3.62), (.12, 1.62, .14), 'creme', bevel=.02)
+    sph("porta_luz_sala", (-3.72, -.55, 3.85), (.10,)*3, 'lampada')
+    box("porta_tapete", (-3.35, -.55, .04), (.95, 1.25, .07), 'verde', bevel=.03)
     box("porta_janela", (-3.78, -.55, 2.75), (.06,.85,1.0), 'janela_vidro', bevel=.02)
     # quadro na parede: desenho claro do Beto e do Nando juntos
     # (personagens salvos: Beto bone vermelho/camiseta verde, Nando oculos/avental azul)
